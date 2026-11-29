@@ -292,8 +292,8 @@ class HomeViewModel @Inject constructor(
                 InstanceSummary(formattedBlocked, "/ $formattedTotal", "technitium_blocked_queries")
             }
             ServiceType.DOCKHAND -> {
-                val data = dockhandRepository.getDashboard(instanceId = instanceId, env = null)
-                InstanceSummary("${data.stats.runningContainers}", "/ ${data.stats.totalContainers}", "dockhand_containers")
+                val containers = dockhandRepository.getAllContainers(instanceId)
+                InstanceSummary("${containers.count { it.isRunning }}", "/ ${containers.size}", "dockhand_containers")
             }
             ServiceType.DOCKMON -> {
                 val data = dockmonRepository.getSummary(instanceId)

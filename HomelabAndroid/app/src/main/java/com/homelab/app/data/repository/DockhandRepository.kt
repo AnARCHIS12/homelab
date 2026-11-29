@@ -206,6 +206,36 @@ class DockhandRepository @Inject constructor(
         }
     }
 
+    /**
+     * Containers of every environment, for the home card. The full dashboard also loads
+     * stacks, images, volumes, networks and activity, too slow for the card time limit.
+     */
+    suspend fun getAllContainers(instanceId: String): List<DockhandContainer> {
+        return try {
+            loadAllContainers(instanceId)
+        } catch (error: Throwable) {
+            if (error is CancellationException) throw error
+            if (shouldRetryAfterDockhandAuthFailure(error) && refreshStoredSessionCookie(instanceId)) {
+                loadAllContainers(instanceId)
+            } else {
+                throw error
+            }
+        }
+    }
+
+    private suspend fun loadAllContainers(instanceId: String): List<DockhandContainer> = coroutineScope {
+        val environments = parseEnvironments(api.getEnvironments(instanceId = instanceId))
+        if (environments.isEmpty()) {
+            return@coroutineScope loadContainers(instanceId, listOf(null))
+        }
+        // One unreachable environment must not hide the others.
+        val results = environments.map { environment ->
+            async { runCatching { loadContainers(instanceId, listOf(environment.id)) } }
+        }.map { it.await() }
+        if (results.all { it.isFailure }) results.first().getOrThrow()
+        results.flatMap { it.getOrDefault(emptyList()) }
+    }
+
     private suspend fun loadDashboard(instanceId: String, env: String?): DockhandDashboardData = coroutineScope {
         val normalizedEnv = normalizeEnvironmentId(env)
         val environments = runCatching {
