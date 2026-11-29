@@ -7,6 +7,7 @@
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.0-purple.svg?logo=kotlin)](https://kotlinlang.org)
 [![Platform](https://img.shields.io/badge/Platform-Android%208.0%2B-green.svg)](https://developer.android.com)
 [![Made with Jetpack Compose](https://img.shields.io/badge/Made%20with-Jetpack%20Compose-green.svg?logo=jetpackcompose)](https://developer.android.com/jetpack/compose)
+[![Donate on Liberapay](https://img.shields.io/badge/Liberapay-Support%20the%20maintainer-yellow.svg?logo=liberapay)](https://liberapay.com/ASR2026/)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 
 <a href="https://f-droid.org/packages/com.homelab.app/"><img src="docs/assets/fdroid-badge.png" width="110" alt="Get it on F-Droid"></a>
@@ -23,11 +24,17 @@ However, we are officially **discontinuing and abandoning all iOS support**. We 
 
 ---
 
-## 100% Free & No Donations
+## 100% Free Software & Supporting the Maintainer
 
 Homelab is and will always remain **100% free and open-source**.
 
-There will **never be any donations**, paid tiers, subscriptions, telemetry, or advertisements. We do not accept and will never ask for any donations. The project is created strictly for the self-hosting community.
+The project itself **does not accept or require any donations**, paid tiers, subscriptions, telemetry, or advertisements. It is created strictly for the self-hosting community.
+
+If you appreciate the daily maintenance effort and wish to support me personally as an independent developer (and not the project itself), you can contribute via Liberapay:
+
+<p align="left">
+  <a href="https://liberapay.com/ASR2026/"><img src="https://img.shields.io/badge/Liberapay-Support%20ASR2026-f6c915.svg?logo=liberapay&logoColor=black&style=for-the-badge" alt="Support on Liberapay" /></a>
+</p>
 
 ---
 
