@@ -43,6 +43,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.net.URI
 import java.util.UUID
+import com.homelab.app.data.remote.TlsClientSelector
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -79,7 +80,8 @@ class ServiceLoginViewModel @Inject constructor(
     private val proxmoxRepository: ProxmoxRepository,
     private val trueNasRepository: TrueNasRepository,
     private val pterodactylRepository: PterodactylRepository,
-    private val calagopusRepository: CalagopusRepository
+    private val calagopusRepository: CalagopusRepository,
+    private val tlsClientSelector: TlsClientSelector
 ) : ViewModel() {
 
     private val existingInstanceId: String? = savedStateHandle["instanceId"]
@@ -141,11 +143,17 @@ class ServiceLoginViewModel @Inject constructor(
                 else -> trimmedUsername
             }
 
+            var loginTrust: AutoCloseable? = null
             try {
                 UrlSecurityValidator.validateUrl(cleanUrl, allowHttp = allowHttp)
                 if (cleanFallbackUrl != null) {
                     UrlSecurityValidator.validateUrl(cleanFallbackUrl, allowHttp = allowHttp)
                 }
+
+                loginTrust = tlsClientSelector.beginLogin(
+                    urls = listOfNotNull(cleanUrl, cleanFallbackUrl),
+                    fingerprint = trimmedFingerprint
+                )
 
                 val metadataOnly = existing != null &&
                     existing.url == cleanUrl &&
@@ -817,6 +825,7 @@ class ServiceLoginViewModel @Inject constructor(
             } catch (error: Exception) {
                 _error.value = ErrorHandler.getMessage(context, error)
             } finally {
+                loginTrust?.close()
                 _isLoading.value = false
             }
         }

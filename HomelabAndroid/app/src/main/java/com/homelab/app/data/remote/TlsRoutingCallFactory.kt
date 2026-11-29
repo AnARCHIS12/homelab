@@ -23,7 +23,11 @@ class TlsRoutingCallFactory @Inject constructor(
             .removeHeader(ALLOW_SELF_SIGNED_HEADER)
             .build()
 
-        val client = tlsClientSelector.clientForInstance(instance)
+        val client = if (instance != null) {
+            tlsClientSelector.clientForInstance(instance)
+        } else {
+            tlsClientSelector.clientForUrl(request.url)
+        }
         return client.newCall(sanitizedRequest)
     }
 
