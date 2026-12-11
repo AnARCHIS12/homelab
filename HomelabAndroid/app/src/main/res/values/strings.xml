@@ -43,7 +43,7 @@
     <string name="service_technitium">Technitium DNS</string>
     <string name="service_pangolin">Pangolin</string>
     <string name="service_beszel">Beszel</string>
-    <string name="service_gitea">Gitea</string>
+    <string name="service_gitea">Gitea / Forgejo</string>
     <string name="service_wakapi">Wakapi</string>
     <string name="service_wakapi_desc">Coding activity tracker</string>
     <string name="service_proxmox">Proxmox VE</string>
