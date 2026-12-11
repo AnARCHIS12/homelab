@@ -1,14 +1,15 @@
 package com.homelab.app.data.remote.api
 
 import kotlinx.serialization.json.JsonElement
+import okhttp3.ResponseBody
 import retrofit2.Response
+import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.Header
 import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
 
-/** DockMon REST API: container routes are nested under their host. */
 interface DockmonApi {
 
     @GET("api/hosts")
@@ -24,28 +25,26 @@ interface DockmonApi {
         @Query("host_id") hostId: String? = null
     ): JsonElement
 
-    @GET("api/hosts/{hostId}/containers/{id}/logs")
+    @GET("api/containers/{id}/logs")
     suspend fun getContainerLogs(
-        @Path("hostId", encoded = true) hostId: String,
         @Path("id", encoded = true) containerId: String,
         @Header("X-Homelab-Service") service: String = "DockMon",
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Query("tail") tail: Int = 200
-    ): JsonElement
+    ): ResponseBody
 
-    @POST("api/hosts/{hostId}/containers/{id}/restart")
+    @POST("api/containers/{id}/restart")
     suspend fun restartContainer(
-        @Path("hostId", encoded = true) hostId: String,
         @Path("id", encoded = true) containerId: String,
         @Header("Accept") accept: String = "application/json",
         @Header("X-Homelab-Service") service: String = "DockMon",
         @Header("X-Homelab-Instance-Id") instanceId: String
     ): Response<JsonElement>
 
-    @POST("api/hosts/{hostId}/containers/{id}/execute-update")
+    @POST("api/containers/{id}/update")
     suspend fun updateContainer(
-        @Path("hostId", encoded = true) hostId: String,
         @Path("id", encoded = true) containerId: String,
+        @Body body: Map<String, String>,
         @Header("Accept") accept: String = "application/json",
         @Header("X-Homelab-Service") service: String = "DockMon",
         @Header("X-Homelab-Instance-Id") instanceId: String
