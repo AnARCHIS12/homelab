@@ -1,6 +1,7 @@
 package com.homelab.app.data.repository
 
 import android.net.Uri
+import com.homelab.app.data.remote.DockmonTls
 import com.homelab.app.data.remote.TlsClientSelector
 import com.homelab.app.data.remote.api.DockmonApi
 import javax.inject.Inject
@@ -74,7 +75,8 @@ class DockmonRepository @Inject constructor(
         url: String,
         apiKey: String,
         fallbackUrl: String? = null,
-        allowSelfSigned: Boolean = false
+        allowSelfSigned: Boolean = false,
+        customCertFingerprint: String? = null
     ) {
         require(apiKey.trim().isNotBlank()) { "DockMon API key is required." }
         val baseCandidates = listOf(cleanUrl(url), cleanOptionalUrl(fallbackUrl))
@@ -84,7 +86,7 @@ class DockmonRepository @Inject constructor(
         var lastError: Exception? = null
         for (base in baseCandidates) {
             try {
-                validateKey(base, apiKey, allowSelfSigned)
+                validateKey(base, apiKey, allowSelfSigned, customCertFingerprint)
                 return
             } catch (error: Exception) {
                 lastError = error
@@ -114,16 +116,20 @@ class DockmonRepository @Inject constructor(
         return getDashboard(instanceId = instanceId)
     }
 
-    suspend fun getContainerLogs(instanceId: String, containerId: String, tail: Int = 200): String {
-        return api.getContainerLogs(
-            containerId = Uri.encode(containerId),
-            instanceId = instanceId,
-            tail = tail
-        ).string()
+    suspend fun getContainerLogs(instanceId: String, hostId: String, containerId: String, tail: Int = 200): String {
+        return parseLogs(
+            api.getContainerLogs(
+                hostId = Uri.encode(hostId),
+                containerId = Uri.encode(containerId),
+                instanceId = instanceId,
+                tail = tail
+            )
+        )
     }
 
-    suspend fun restartContainer(instanceId: String, containerId: String): DockmonActionResult {
+    suspend fun restartContainer(instanceId: String, hostId: String, containerId: String): DockmonActionResult {
         val response = api.restartContainer(
+            hostId = Uri.encode(hostId),
             containerId = Uri.encode(containerId),
             instanceId = instanceId
         )
@@ -133,11 +139,11 @@ class DockmonRepository @Inject constructor(
         return parseAction(response.body(), fallback = "Container restart requested.")
     }
 
-    suspend fun updateContainer(instanceId: String, containerId: String, image: String?): DockmonActionResult {
-        val body = image?.trim()?.takeIf { it.isNotBlank() }?.let { mapOf("image" to it) } ?: emptyMap()
+    /** Updates the container to the newer image DockMon has detected for it. */
+    suspend fun updateContainer(instanceId: String, hostId: String, containerId: String): DockmonActionResult {
         val response = api.updateContainer(
+            hostId = Uri.encode(hostId),
             containerId = Uri.encode(containerId),
-            body = body,
             instanceId = instanceId
         )
         if (!response.isSuccessful) {
@@ -149,7 +155,8 @@ class DockmonRepository @Inject constructor(
     private suspend fun validateKey(
         baseUrl: String,
         apiKey: String,
-        allowSelfSigned: Boolean
+        allowSelfSigned: Boolean,
+        customCertFingerprint: String?
     ) = withContext(Dispatchers.IO) {
         val token = apiKey.trim().let { raw ->
             if (raw.startsWith("bearer ", ignoreCase = true)) raw.substring(7).trim() else raw
@@ -161,7 +168,8 @@ class DockmonRepository @Inject constructor(
             .addHeader("Authorization", "Bearer $token")
             .build()
 
-        tlsClientSelector.forAllowSelfSigned(allowSelfSigned, request.url.toString())
+        val client = tlsClientSelector.forAllowSelfSigned(allowSelfSigned, request.url.toString())
+        DockmonTls.withPinnedHostname(client, customCertFingerprint)
             .newCall(request)
             .execute()
             .use { response ->
@@ -207,11 +215,42 @@ class DockmonRepository @Inject constructor(
         }
     }
 
-    private fun parseAction(element: JsonElement?, fallback: String): DockmonActionResult {
+    /**
+     * DockMon answers actions with a `status` field: `success`, or `failed`, `blocked` and
+     * `requires_confirmation` with a `message`, `reason` or `detail`.
+     */
+    internal fun parseAction(element: JsonElement?, fallback: String): DockmonActionResult {
         val obj = element?.let { unwrapPrimaryObject(it) }
-        val success = obj?.boolean("success", "ok") ?: true
-        val message = obj?.stringOrNull("message", "detail", "status") ?: fallback
+        val status = obj?.stringOrNull("status")
+        val success = when {
+            status != null -> status.equals("success", ignoreCase = true)
+            obj != null && (obj.containsKey("success") || obj.containsKey("ok")) -> obj.boolean("success", "ok")
+            else -> true
+        }
+        val message = obj?.stringOrNull("message", "reason", "detail") ?: status ?: fallback
         return DockmonActionResult(success = success, message = message)
+    }
+
+    /** DockMon returns `{"logs": [{"timestamp": ..., "log": ...}]}`; older answers may be plain text. */
+    internal fun parseLogs(element: JsonElement): String {
+        return when (element) {
+            is JsonPrimitive -> element.contentOrNull.orEmpty()
+            is JsonArray, is JsonObject -> {
+                val lines = (element as? JsonObject)?.get("logs") ?: element
+                when (lines) {
+                    is JsonPrimitive -> lines.contentOrNull.orEmpty()
+                    is JsonArray -> lines.joinToString("\n") { line ->
+                        when (line) {
+                            is JsonPrimitive -> line.contentOrNull.orEmpty()
+                            is JsonObject -> line.string("log", "message", "line")
+                            else -> ""
+                        }
+                    }
+                    else -> ""
+                }
+            }
+            else -> ""
+        }
     }
 
     private fun parsePorts(obj: JsonObject): String? {

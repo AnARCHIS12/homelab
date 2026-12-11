@@ -438,7 +438,8 @@ class ServiceLoginViewModel @Inject constructor(
                                 url = cleanUrl,
                                 apiKey = trimmedApiKey,
                                 fallbackUrl = cleanFallbackUrl,
-                                allowSelfSigned = allowSelfSigned
+                                allowSelfSigned = allowSelfSigned,
+                                customCertFingerprint = trimmedFingerprint
                             )
                             ServiceInstance(
                                 id = instanceId,
