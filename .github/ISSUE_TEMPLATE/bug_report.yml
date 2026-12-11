@@ -1,0 +1,149 @@
+name: Bug report
+description: Something does not work as expected in the app.
+title: "[Bug] <service>: <short description>"
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this. Please do not paste passwords, API keys, tokens or public addresses you want to keep private: replace them with `xxx`.
+  - type: dropdown
+    id: service
+    attributes:
+      label: Service
+      description: Which integration is affected?
+      options:
+        - General app (not tied to one service)
+        - Portainer
+        - Pi-hole
+        - AdGuard Home
+        - Technitium DNS
+        - Plex
+        - Jellystat
+        - Beszel
+        - Gitea / Forgejo
+        - Nginx Proxy Manager
+        - Pangolin
+        - Healthchecks
+        - Linux Update
+        - Dockhand
+        - DockMon
+        - Komodo
+        - Maltrail
+        - Uptime Kuma
+        - Ubiquiti Network
+        - Crafty Controller
+        - PatchMon
+        - Radarr
+        - Sonarr
+        - Lidarr
+        - qBittorrent
+        - Jellyseerr
+        - Prowlarr
+        - Bazarr
+        - Gluetun
+        - FlareSolverr
+        - Wakapi
+        - Proxmox VE
+        - TrueNAS
+        - Pterodactyl
+        - Calagopus
+    validations:
+      required: true
+  - type: input
+    id: service-version
+    attributes:
+      label: Service version
+      description: The version of the service itself, as shown in its own web interface.
+      placeholder: "e.g. qBittorrent 5.1.2, DockMon 2.5.0"
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: input
+    id: error
+    attributes:
+      label: Error message
+      description: The exact message shown by the app, if any.
+      placeholder: "e.g. Network error. Please check your internet connection"
+  - type: dropdown
+    id: connection
+    attributes:
+      label: How does the phone reach the service?
+      options:
+        - Local network, by IP address
+        - Local network, by host name
+        - Tailscale, ZeroTier, WireGuard or another VPN
+        - Reverse proxy with a domain name
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: scheme
+    attributes:
+      label: Address type
+      description: The start of the URL entered in the app.
+      options:
+        - "https://"
+        - "http://"
+    validations:
+      required: true
+  - type: dropdown
+    id: certificate
+    attributes:
+      label: HTTPS certificate
+      description: Only for https addresses.
+      options:
+        - Not applicable (http)
+        - Valid certificate (no warning in the browser)
+        - Self-signed certificate (the browser shows a warning)
+        - I don't know
+    validations:
+      required: true
+  - type: dropdown
+    id: browser
+    attributes:
+      label: Does the same address work in the phone's browser?
+      options:
+        - "Yes"
+        - "Yes, after accepting a certificate warning"
+        - "No"
+        - Not tested
+    validations:
+      required: true
+  - type: input
+    id: app-version
+    attributes:
+      label: Homelab version
+      description: Shown at the bottom of the app settings.
+      placeholder: "e.g. 1.6.7"
+    validations:
+      required: true
+  - type: dropdown
+    id: install-source
+    attributes:
+      label: Installed from
+      options:
+        - GitHub release
+        - F-Droid
+        - Test build (APK from an issue)
+        - Built from source
+    validations:
+      required: true
+  - type: input
+    id: android-version
+    attributes:
+      label: Android version and device
+      placeholder: "e.g. Android 15, Pixel 8"
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Additional information
+      description: Screenshots, logs, or anything else that could help. Remove any private data first.
