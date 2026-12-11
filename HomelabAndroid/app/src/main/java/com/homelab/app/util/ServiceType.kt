@@ -13,7 +13,7 @@ enum class ServiceType(val displayName: String) {
     PLEX("Plex"),
     JELLYSTAT("Jellystat"),
     BESZEL("Beszel"),
-    GITEA("Gitea"),
+    GITEA("Gitea / Forgejo"),
     NGINX_PROXY_MANAGER("Nginx Proxy Manager"),
     PANGOLIN("Pangolin"),
     HEALTHCHECKS("Healthchecks"),

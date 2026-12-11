@@ -33,7 +33,7 @@
     <string name="service_portainer">Portainer</string>
     <string name="service_pihole">Pi-hole</string>
     <string name="service_beszel">Beszel</string>
-    <string name="service_gitea">Gitea</string>
+    <string name="service_gitea">Gitea / Forgejo</string>
     <string name="service_wakapi">Wakapi</string>
     <string name="service_wakapi_desc">Rastreador de actividad de codificación</string>
     <string name="service_unifi_network">Ubiquiti Network</string>
