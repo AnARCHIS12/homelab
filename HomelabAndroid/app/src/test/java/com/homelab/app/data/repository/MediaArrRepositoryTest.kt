@@ -125,4 +125,33 @@ class MediaArrRepositoryTest {
             .body("{}".toResponseBody("application/json".toMediaType()))
             .build()
     }
+
+    private val qbittorrentRepository = MediaArrRepository(
+        serviceInstancesRepository = mockk(relaxed = true),
+        tlsClientSelector = mockk()
+    )
+
+    @Test
+    fun `reads the legacy qBittorrent SID cookie as a bare value`() {
+        assertEquals(
+            "legacySession",
+            qbittorrentRepository.parseQbittorrentSessionCookie(listOf("SID=legacySession; HttpOnly; path=/"))
+        )
+    }
+
+    @Test
+    fun `keeps the port-specific cookie name of qBittorrent 5`() {
+        assertEquals(
+            "QBT_SID_8080=a+b/cSession",
+            qbittorrentRepository.parseQbittorrentSessionCookie(
+                listOf("other=1; path=/", "QBT_SID_8080=a+b/cSession; HttpOnly; SameSite=Strict; path=/")
+            )
+        )
+    }
+
+    @Test
+    fun `finds no session in unrelated or empty cookies`() {
+        assertNull(qbittorrentRepository.parseQbittorrentSessionCookie(listOf("QBT_SID_=x", "SID=; path=/", "XSID=1")))
+        assertNull(qbittorrentRepository.parseQbittorrentSessionCookie(emptyList()))
+    }
 }

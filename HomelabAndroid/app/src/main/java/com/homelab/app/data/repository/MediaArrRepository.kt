@@ -301,8 +301,7 @@ class MediaArrRepository @Inject constructor(
                         if (!response.isSuccessful) {
                             throw IllegalStateException("qBittorrent authentication failed")
                         }
-                        val setCookie = response.headers("Set-Cookie").joinToString(";")
-                        val sid = parseSidFromSetCookie(setCookie)
+                        val sid = parseQbittorrentSessionCookie(response.headers("Set-Cookie"))
                         if (sid.isNullOrBlank()) {
                             throw IllegalStateException("Missing SID cookie from qBittorrent")
                         }
@@ -3017,13 +3016,23 @@ class MediaArrRepository @Inject constructor(
         return clean.replace(Regex("/+$"), "")
     }
 
-    private fun parseSidFromSetCookie(setCookie: String): String? {
-        val marker = "SID="
-        val start = setCookie.indexOf(marker)
-        if (start < 0) return null
-        val valueStart = start + marker.length
-        val nextSep = setCookie.indexOf(';', valueStart).takeIf { it >= 0 } ?: setCookie.length
-        return setCookie.substring(valueStart, nextSep).trim().ifBlank { null }
+    /**
+     * qBittorrent names its session cookie `SID` before v5 and `QBT_SID_<port>` since.
+     * Returns the bare value for `SID`, as stored by earlier versions of the app, and the
+     * whole `QBT_SID_<port>=value` pair otherwise, so the cookie can be sent back by its name.
+     */
+    internal fun parseQbittorrentSessionCookie(setCookieHeaders: List<String>): String? {
+        for (header in setCookieHeaders) {
+            val pair = header.substringBefore(';').trim()
+            val name = pair.substringBefore('=', missingDelimiterValue = "").trim()
+            val value = pair.substringAfter('=', missingDelimiterValue = "").trim()
+            if (value.isEmpty()) continue
+            when {
+                name == "SID" -> return value
+                name.startsWith(QBITTORRENT_COOKIE_PREFIX) && name.length > QBITTORRENT_COOKIE_PREFIX.length -> return "$name=$value"
+            }
+        }
+        return null
     }
 
     private fun urlEncode(value: String): String {
@@ -3057,3 +3066,6 @@ class MediaArrRepository @Inject constructor(
         }
     }
 }
+
+/** Session cookie name prefix used by qBittorrent since v5 (`QBT_SID_<WebUI port>`). */
+internal const val QBITTORRENT_COOKIE_PREFIX = "QBT_SID_"

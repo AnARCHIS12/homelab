@@ -28,6 +28,39 @@ import org.junit.Test
 
 class AuthInterceptorTest {
 
+    private fun qbittorrentCookieFor(token: String): String? {
+        val instancesRepository = mockk<ServiceInstancesRepository>()
+        val (interceptor) = createInterceptor(mockk(relaxed = true), instancesRepository)
+        val chain = mockk<Interceptor.Chain>()
+        val capturedRequest = slot<Request>()
+        val request = Request.Builder()
+            .url("https://qbittorrent.local/api/v2/torrents/info")
+            .header("X-Homelab-Instance-Id", "qbit")
+            .build()
+        coEvery { instancesRepository.getInstance("qbit") } returns ServiceInstance(
+            id = "qbit",
+            type = ServiceType.QBITTORRENT,
+            label = "qBittorrent",
+            url = "https://qbittorrent.local",
+            token = token
+        )
+        every { chain.request() } returns request
+        every { chain.proceed(capture(capturedRequest)) } answers { response(capturedRequest.captured, 200) }
+
+        interceptor.intercept(chain)
+        return capturedRequest.captured.header("Cookie")
+    }
+
+    @Test
+    fun `sends qBittorrent 5 session cookie under its own name`() {
+        assertEquals("QBT_SID_8080=abc", qbittorrentCookieFor("QBT_SID_8080=abc"))
+    }
+
+    @Test
+    fun `keeps sending legacy qBittorrent sessions as SID`() {
+        assertEquals("SID=abc", qbittorrentCookieFor("abc"))
+    }
+
     private fun createInterceptor(
         eventBus: GlobalEventBus = mockk(relaxed = true),
         instancesRepository: ServiceInstancesRepository = mockk(),
