@@ -1,0 +1,54 @@
+name: Security triage
+
+# Closes issues and pull requests that ask to weaken security, with an explanation.
+on:
+  issues:
+    types: [opened]
+  # pull_request_target only reads the diff through the API: no code from the pull request is run.
+  pull_request_target:
+    types: [opened]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+    steps:
+      # Always the default branch, never the pull request head.
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const { asksToWeaken, diffWeakens } = require(`${process.env.GITHUB_WORKSPACE}/.github/scripts/security-triage.js`);
+            const issue = context.payload.issue;
+            const pull = context.payload.pull_request;
+            const item = issue || pull;
+            if (['OWNER', 'MEMBER', 'COLLABORATOR'].includes(item.author_association)) return;
+
+            let declined = asksToWeaken(item.title, item.body);
+            if (!declined && pull) {
+              const files = await github.paginate(github.rest.pulls.listFiles, {
+                ...context.repo, pull_number: pull.number, per_page: 100,
+              });
+              declined = diffWeakens(files);
+            }
+            if (!declined) return;
+
+            const target = { ...context.repo, issue_number: item.number };
+            await github.rest.issues.createComment({
+              ...target,
+              body: [
+                'Thank you for taking the time to write. This was closed automatically because it looks like it would weaken the security of the app (certificate checks or unencrypted HTTP), which we will not do.',
+                '',
+                'See [why, and how to fix a refused connection](https://github.com/AnARCHIS12/homelab#security-we-will-not-relax-it).',
+                '',
+                'If this was detected by mistake, leave a comment here and a maintainer will reopen it.',
+              ].join('\n'),
+            });
+            await github.rest.issues.addLabels({ ...target, labels: ['security: declined'] });
+            await github.rest.issues.update({ ...target, state: 'closed', ...(issue ? { state_reason: 'not_planned' } : {}) });
