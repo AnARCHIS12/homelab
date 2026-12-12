@@ -1,0 +1,3 @@
+- Corrections pour DockMon et qBittorrent
+- Messages plus clairs quand une connexion est refusée
+- Forgejo apparaît désormais à côté de Gitea

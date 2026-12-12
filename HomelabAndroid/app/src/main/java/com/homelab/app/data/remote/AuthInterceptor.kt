@@ -10,6 +10,7 @@ import com.homelab.app.data.repository.ServiceInstancesRepository
 import com.homelab.app.util.GlobalEventBus
 import com.homelab.app.domain.model.PiHoleAuthMode
 import com.homelab.app.util.ServiceType
+import com.homelab.app.data.repository.QBITTORRENT_COOKIE_PREFIX
 import kotlinx.coroutines.runBlocking
 import okhttp3.Interceptor
 import okhttp3.Response
@@ -558,7 +559,9 @@ class AuthInterceptor @Inject constructor(
             }
             ServiceType.QBITTORRENT -> {
                 if (instance.token.isNotBlank()) {
-                    builder.addHeader("Cookie", "SID=${instance.token}")
+                    // qBittorrent v5+ stores `QBT_SID_<port>=value`; earlier versions a bare SID value.
+                    val cookie = if (instance.token.startsWith(QBITTORRENT_COOKIE_PREFIX)) instance.token else "SID=${instance.token}"
+                    builder.addHeader("Cookie", cookie)
                 }
             }
             ServiceType.WAKAPI -> {

@@ -126,15 +126,21 @@ class DockmonViewModel @Inject constructor(
         _imageDraft.value = value
     }
 
+    /** Host of the open container: DockMon nests container routes under their host. */
+    private fun selectedHostOf(containerId: String): String? =
+        (_uiState.value as? UiState.Success)?.data?.containers
+            ?.firstOrNull { it.id == containerId }?.hostId?.takeIf { it.isNotBlank() }
+
     fun refreshLogs(forceLoading: Boolean = false) {
         val containerId = _selectedContainerId.value ?: return
+        val hostId = selectedHostOf(containerId) ?: return
         viewModelScope.launch {
             if (forceLoading || _logsState.value !is UiState.Success) {
                 _logsState.value = UiState.Loading
             }
             try {
                 _logsState.value = UiState.Success(
-                    repository.getContainerLogs(instanceId = instanceId, containerId = containerId)
+                    repository.getContainerLogs(instanceId = instanceId, hostId = hostId, containerId = containerId)
                 )
             } catch (error: Exception) {
                 _logsState.value = UiState.Error(
@@ -147,11 +153,12 @@ class DockmonViewModel @Inject constructor(
 
     fun restartSelectedContainer() {
         val containerId = _selectedContainerId.value ?: return
+        val hostId = selectedHostOf(containerId) ?: return
         if (_isRunningAction.value) return
         viewModelScope.launch {
             _isRunningAction.value = true
             try {
-                val result = repository.restartContainer(instanceId = instanceId, containerId = containerId)
+                val result = repository.restartContainer(instanceId = instanceId, hostId = hostId, containerId = containerId)
                 _messages.tryEmit(result.message.orEmpty().ifBlank { "Container restart requested." })
                 fetchDashboard(forceLoading = false)
                 refreshLogs(forceLoading = false)
@@ -165,14 +172,15 @@ class DockmonViewModel @Inject constructor(
 
     fun updateSelectedContainer() {
         val containerId = _selectedContainerId.value ?: return
+        val hostId = selectedHostOf(containerId) ?: return
         if (_isRunningAction.value) return
         viewModelScope.launch {
             _isRunningAction.value = true
             try {
                 val result = repository.updateContainer(
                     instanceId = instanceId,
-                    containerId = containerId,
-                    image = _imageDraft.value
+                    hostId = hostId,
+                    containerId = containerId
                 )
                 _messages.tryEmit(result.message.orEmpty().ifBlank { "Container update requested." })
                 _imageDraft.value = ""

@@ -9,6 +9,10 @@
     <string name="error_server_unreachable">Server is unreachable. Check your network or IP address.</string>
     <string name="error_timeout">Request timed out. The server took too long to respond.</string>
     <string name="error_network">Network error. Please check your internet connection.</string>
+    <string name="error_certificate_name">Connection refused: the server certificate does not match the address used, and Homelab does not allow this. Use an address written in the certificate, or a certificate that contains this address (for example a reverse proxy with a valid certificate).</string>
+    <string name="error_certificate_fingerprint">Connection refused: the server certificate does not match the fingerprint entered. Check the fingerprint; it changes when the certificate is renewed.</string>
+    <string name="error_certificate_untrusted">Connection refused: the server certificate is not recognized (self-signed, private authority or expired), and Homelab does not allow this. Use a valid certificate from a recognized authority, or enter the SHA-256 fingerprint of this certificate when adding the service.</string>
+    <string name="error_http_blocked">Connection refused: plain HTTP is not allowed for this service, because your credentials would travel unencrypted. Use an https:// address with a valid certificate (check the fallback address too).</string>
     <string name="error_parsing">Data parsing error. The server response is not in the expected format.</string>
     <string name="error_html_response">The server returned an HTML page instead of JSON. Check your proxy/SSO configuration.</string>
     <string name="error_service_unavailable">Service unavailable</string>
