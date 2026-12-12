@@ -16,6 +16,14 @@ Homelab is a native Android application for monitoring and managing your self-ho
 
 ---
 
+## Project Revival & Maintenance
+
+We are pleased to announce that **Homelab is back!** The project has been fully resumed and the application is now **actively maintained on a daily basis**.
+
+However, we are officially **discontinuing and abandoning all iOS support**. We are firmly opposed to Apple's closed-source, restrictive ecosystem and walled-garden policies. Moving forward, 100% of our focus and development effort is dedicated to **Android** as an open, modern, and free platform for self-hosters.
+
+---
+
 ## Security: we will not relax it
 
 **Requests to weaken certificate checks or to allow more unencrypted HTTP will be declined.** Please read this before opening an issue.
@@ -32,14 +40,6 @@ What the app does, on purpose:
 "It works in my browser" does not mean the connection is safe: a browser lets you click through a warning.
 
 **If your connection is refused**, fix the certificate rather than the app. The simplest way is a reverse proxy with a valid certificate (for example Let's Encrypt), or Tailscale Serve with its `*.ts.net` certificate, then use that name in Homelab.
-
----
-
-## Project Revival & Maintenance
-
-We are pleased to announce that **Homelab is back!** The project has been fully resumed and the application is now **actively maintained on a daily basis**.
-
-However, we are officially **discontinuing and abandoning all iOS support**. We are firmly opposed to Apple's closed-source, restrictive ecosystem and walled-garden policies. Moving forward, 100% of our focus and development effort is dedicated to **Android** as an open, modern, and free platform for self-hosters.
 
 ---
 
