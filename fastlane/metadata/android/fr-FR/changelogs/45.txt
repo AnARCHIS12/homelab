@@ -1,0 +1,2 @@
+- Corrections pour DockMon et qBittorrent
+- Messages plus clairs quand une connexion est refusée
