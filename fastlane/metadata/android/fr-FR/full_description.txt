@@ -1,7 +1,7 @@
 Homelab est un tableau de bord Android 100 % natif conçu pour gérer votre infrastructure auto-hébergée.
 
 Fonctionnalités clés :
-• Plus de 34 services homelab pris en charge nativement (Proxmox VE, Portainer, Pi-hole, AdGuard Home, Beszel, Technitium DNS, Nginx Proxy Manager, Gitea, Plex, suite Servarr, etc.).
+• Plus de 34 services homelab pris en charge nativement (Proxmox VE, Portainer, Pi-hole, AdGuard Home, Beszel, Technitium DNS, Nginx Proxy Manager, Gitea, Forgejo, Plex, suite Servarr, etc.).
 • Zéro intermédiaire cloud, zéro traqueur, zéro télémétrie : dialogue direct avec vos machines en Wi-Fi local, VPN ou reverse proxy.
 • Alertes facultatives en arrière-plan quand un service tombe ou revient, calculées par le téléphone lui-même, sans serveur de push ni services Google.
 • Raccourcis d'application (appui long sur l'icône) vers vos premiers services.

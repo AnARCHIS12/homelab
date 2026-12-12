@@ -1,7 +1,7 @@
 Homelab is a fast, 100% native Android dashboard designed for managing your self-hosted infrastructure.
 
 Key features:
-• Supports 34+ homelab services natively (Proxmox VE, Portainer, Pi-hole, AdGuard Home, Beszel, Technitium DNS, Nginx Proxy Manager, Gitea, Plex, Servarr suite, and more).
+• Supports 34+ homelab services natively (Proxmox VE, Portainer, Pi-hole, AdGuard Home, Beszel, Technitium DNS, Nginx Proxy Manager, Gitea, Forgejo, Plex, Servarr suite, and more).
 • Zero cloud intermediaries, zero analytics, zero telemetry: communicates directly with your servers on LAN, VPN, or reverse proxy. UniFi Network cloud access is optional through Ubiquiti's api.ui.com API.
 • Bookmark icons can optionally use the selfh.st icon library; this sends only the selected icon name to raw.githubusercontent.com, never the private bookmark URL.
 • Optional background alerts when a service goes down or comes back, computed on the phone itself without any push server or Google services.
