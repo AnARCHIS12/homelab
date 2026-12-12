@@ -28,7 +28,9 @@ jobs:
             const issue = context.payload.issue;
             const pull = context.payload.pull_request;
             const item = issue || pull;
-            if (['OWNER', 'MEMBER', 'COLLABORATOR'].includes(item.author_association)) return;
+            // Maintainers are exempt, unless they are testing this workflow.
+            const trusted = ['OWNER', 'MEMBER', 'COLLABORATOR'].includes(item.author_association);
+            if (trusted && !item.title.startsWith('[triage-test]')) return;
 
             let declined = asksToWeaken(item.title, item.body);
             if (!declined && pull) {
