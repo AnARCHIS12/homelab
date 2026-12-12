@@ -21,9 +21,11 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
 import okhttp3.FormBody
 import okhttp3.Request
 import okhttp3.Response
@@ -77,10 +79,61 @@ data class MaltrailEvent(
         get() = severity?.lowercase(Locale.ROOT).orEmpty()
 }
 
+data class MaltrailSensor(
+    val name: String,
+    val version: String?,
+    val uptimeSeconds: Long?,
+    val address: String?,
+    val lastSeen: Long?,
+    val sent: Long,
+    val lost: Long,
+    val captured: Long,
+    val dropped: Long,
+    val isStale: Boolean,
+    val isSkewed: Boolean
+)
+
+data class MaltrailWriteStatus(
+    val dropped: Long,
+    val lastError: String?,
+    val lastFailed: Long?,
+    val failing: Boolean
+)
+
+data class MaltrailAlertStatus(
+    val sent: Long,
+    val dropped: Long,
+    val failures: Long,
+    val lastError: String?,
+    val lastSent: Long?,
+    val queued: Long
+)
+
+data class MaltrailSensorsOverview(
+    val now: Long,
+    val staleAfterSeconds: Long,
+    val sensors: List<MaltrailSensor>,
+    val rejected: List<String>,
+    val skewed: List<String>,
+    val write: MaltrailWriteStatus?,
+    val alert: MaltrailAlertStatus?
+) {
+    val activeCount: Int get() = sensors.count { !it.isStale }
+    val staleCount: Int get() = sensors.count { it.isStale }
+    val hasServerIssues: Boolean
+        get() = (write?.failing == true) ||
+            (write?.dropped ?: 0L) > 0L ||
+            (alert?.failures ?: 0L) > 0L ||
+            (alert?.dropped ?: 0L) > 0L ||
+            rejected.isNotEmpty() ||
+            skewed.isNotEmpty()
+}
+
 data class MaltrailDashboardData(
     val counts: List<MaltrailCountPoint>,
     val selectedDate: String,
-    val events: List<MaltrailEvent>
+    val events: List<MaltrailEvent>,
+    val sensorsOverview: MaltrailSensorsOverview? = null
 ) {
     val latestCount: Int get() = counts.firstOrNull()?.count ?: 0
     val totalFindings: Int get() = counts.sumOf { it.count }
@@ -137,16 +190,27 @@ class MaltrailRepository @Inject constructor(
 
     suspend fun getDashboard(instanceId: String, selectedDate: String? = null): MaltrailDashboardData = coroutineScope {
         val countsDeferred = async { getCounts(instanceId) }
+        val sensorsDeferred = async { runCatching { getSensors(instanceId) }.getOrNull() }
         val counts = countsDeferred.await()
         val date = selectedDate?.takeIf { it.isNotBlank() }
             ?: counts.firstOrNull()?.apiDate
             ?: LocalDate.now(ZoneOffset.UTC).format(DateTimeFormatter.ISO_LOCAL_DATE)
         val events = runCatching { getEvents(instanceId, date) }.getOrDefault(emptyList())
-        MaltrailDashboardData(counts = counts, selectedDate = date, events = events)
+        val sensorsOverview = sensorsDeferred.await()
+        MaltrailDashboardData(
+            counts = counts,
+            selectedDate = date,
+            events = events,
+            sensorsOverview = sensorsOverview
+        )
     }
 
     suspend fun getCounts(instanceId: String): List<MaltrailCountPoint> {
         return parseCounts(api.getCounts(instanceId = instanceId))
+    }
+
+    suspend fun getSensors(instanceId: String): MaltrailSensorsOverview? {
+        return parseSensors(api.getSensors(instanceId = instanceId))
     }
 
     suspend fun getEvents(instanceId: String, date: String): List<MaltrailEvent> {
@@ -399,6 +463,112 @@ class MaltrailRepository @Inject constructor(
             is JsonPrimitive -> intOrNull ?: contentOrNull?.toDoubleOrNull()?.toInt()
             else -> null
         }
+    }
+
+    private fun JsonElement.longValueOrNull(): Long? {
+        return when (this) {
+            is JsonPrimitive -> longOrNull ?: contentOrNull?.toDoubleOrNull()?.toLong()
+            else -> null
+        }
+    }
+
+    private fun JsonObject.longOrNull(vararg keys: String): Long? {
+        for (key in keys) {
+            val value = this[key] ?: continue
+            val parsed = value.longValueOrNull()
+            if (parsed != null) return parsed
+        }
+        return null
+    }
+
+    private fun JsonObject.booleanOrNull(vararg keys: String): Boolean? {
+        for (key in keys) {
+            val value = this[key] as? JsonPrimitive ?: continue
+            value.booleanOrNull?.let { return it }
+            when (value.contentOrNull?.lowercase(Locale.ROOT)) {
+                "true", "1" -> return true
+                "false", "0" -> return false
+            }
+        }
+        return null
+    }
+
+    private fun JsonObject.stringList(key: String): List<String> {
+        val array = this[key] as? JsonArray ?: return emptyList()
+        return array.mapNotNull { item ->
+            when (item) {
+                is JsonPrimitive -> item.contentOrNull?.takeIf { it.isNotBlank() }
+                is JsonObject -> item.stringOrNull("sensor", "name", "address", "id", "reason")
+                    ?: item.toFlatStringMap().entries.joinToString(", ") { "${it.key}=${it.value}" }.ifBlank { null }
+                else -> null
+            }
+        }
+    }
+
+    internal fun parseSensors(element: JsonElement): MaltrailSensorsOverview? {
+        val obj = element as? JsonObject ?: return null
+        val sensorsArray = obj["sensors"] as? JsonArray ?: return null
+        val now = obj.longOrNull("now") ?: (System.currentTimeMillis() / 1000L)
+        val staleAfter = obj.longOrNull("stale_after") ?: 900L
+        val rejected = obj.stringList("rejected")
+        val skewed = obj.stringList("skewed")
+        val skewedSet = skewed.toSet()
+
+        val sensors = sensorsArray.mapNotNull { item ->
+            val sensorObj = item as? JsonObject ?: return@mapNotNull null
+            val name = sensorObj.stringOrNull("sensor", "name", "id") ?: return@mapNotNull null
+            val lastSeen = sensorObj.longOrNull("last_seen")?.takeIf { it > 0L }
+            val isStale = if (lastSeen != null && now > 0L && staleAfter > 0L) {
+                (now - lastSeen) > staleAfter
+            } else {
+                lastSeen == null
+            }
+            MaltrailSensor(
+                name = name,
+                version = sensorObj.stringOrNull("version"),
+                uptimeSeconds = sensorObj.longOrNull("uptime")?.takeIf { it >= 0L },
+                address = sensorObj.stringOrNull("address"),
+                lastSeen = lastSeen,
+                sent = sensorObj.longOrNull("sent") ?: 0L,
+                lost = sensorObj.longOrNull("lost") ?: 0L,
+                captured = sensorObj.longOrNull("captured") ?: 0L,
+                dropped = sensorObj.longOrNull("dropped") ?: 0L,
+                isStale = isStale,
+                isSkewed = name in skewedSet
+            )
+        }.sortedWith(compareBy<MaltrailSensor> { it.isStale }.thenBy { it.name.lowercase(Locale.ROOT) })
+
+        val writeObj = obj["write"] as? JsonObject
+        val write = writeObj?.let {
+            MaltrailWriteStatus(
+                dropped = it.longOrNull("dropped") ?: 0L,
+                lastError = it.stringOrNull("last_error"),
+                lastFailed = it.longOrNull("last_failed")?.takeIf { ts -> ts > 0L },
+                failing = it.booleanOrNull("failing") ?: false
+            )
+        }
+
+        val alertObj = obj["alert"] as? JsonObject
+        val alert = alertObj?.let {
+            MaltrailAlertStatus(
+                sent = it.longOrNull("sent") ?: 0L,
+                dropped = it.longOrNull("dropped") ?: 0L,
+                failures = it.longOrNull("failures") ?: 0L,
+                lastError = it.stringOrNull("last_error"),
+                lastSent = it.longOrNull("last_sent")?.takeIf { ts -> ts > 0L },
+                queued = it.longOrNull("queued") ?: 0L
+            )
+        }
+
+        return MaltrailSensorsOverview(
+            now = now,
+            staleAfterSeconds = staleAfter,
+            sensors = sensors,
+            rejected = rejected,
+            skewed = skewed,
+            write = write,
+            alert = alert
+        )
     }
 
     private fun JsonObject.stringOrNull(vararg keys: String): String? {

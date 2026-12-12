@@ -20,4 +20,11 @@ interface MaltrailApi {
         @Header("X-Homelab-Instance-Id") instanceId: String,
         @Query("date") date: String
     ): ResponseBody
+
+    @GET("sensors")
+    suspend fun getSensors(
+        @Header("X-Homelab-Service") service: String = "Maltrail",
+        @Header("X-Homelab-Instance-Id") instanceId: String,
+        @Header("Accept") accept: String = "application/json"
+    ): JsonElement
 }

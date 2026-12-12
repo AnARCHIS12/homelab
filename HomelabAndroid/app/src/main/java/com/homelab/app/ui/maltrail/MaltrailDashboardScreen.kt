@@ -21,11 +21,13 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
+import android.text.format.DateUtils
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Router
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AssistChip
@@ -63,16 +65,24 @@ import com.homelab.app.R
 import com.homelab.app.data.repository.MaltrailCountPoint
 import com.homelab.app.data.repository.MaltrailDashboardData
 import com.homelab.app.data.repository.MaltrailEvent
+import com.homelab.app.data.repository.MaltrailSensor
+import com.homelab.app.data.repository.MaltrailSensorsOverview
 import com.homelab.app.domain.model.ServiceInstance
 import com.homelab.app.ui.common.ErrorScreen
 import com.homelab.app.ui.components.ServiceIcon
 import com.homelab.app.ui.components.ServiceInstancePicker
+import com.homelab.app.ui.theme.StatusGreen
 import com.homelab.app.ui.theme.StatusOrange
 import com.homelab.app.ui.theme.StatusRed
 import com.homelab.app.ui.theme.primaryColor
 import com.homelab.app.util.ServiceType
 import com.homelab.app.util.UiState
 import java.text.NumberFormat
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -86,6 +96,7 @@ fun MaltrailDashboardScreen(
     val selectedDate by viewModel.selectedDate.collectAsStateWithLifecycle()
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
     var selectedEvent by remember { mutableStateOf<MaltrailEvent?>(null) }
+    var selectedSensor by remember { mutableStateOf<MaltrailSensor?>(null) }
     val accent = ServiceType.MALTRAIL.primaryColor
 
     Scaffold(
@@ -155,7 +166,8 @@ fun MaltrailDashboardScreen(
                             onNavigateToInstance(it.id)
                         },
                         onDateSelected = viewModel::selectDate,
-                        onEventSelected = { selectedEvent = it }
+                        onEventSelected = { selectedEvent = it },
+                        onSensorSelected = { selectedSensor = it }
                     )
                 }
             }
@@ -170,6 +182,17 @@ fun MaltrailDashboardScreen(
             )
         }
     }
+
+    selectedSensor?.let { sensor ->
+        val overview = (uiState as? UiState.Success)?.data?.sensorsOverview
+        ModalBottomSheet(onDismissRequest = { selectedSensor = null }) {
+            MaltrailSensorSheet(
+                sensor = sensor,
+                overview = overview,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
+            )
+        }
+    }
 }
 
 @Composable
@@ -180,7 +203,8 @@ private fun MaltrailContent(
     selectedDate: String,
     onInstanceSelected: (ServiceInstance) -> Unit,
     onDateSelected: (String) -> Unit,
-    onEventSelected: (MaltrailEvent) -> Unit
+    onEventSelected: (MaltrailEvent) -> Unit,
+    onSensorSelected: (MaltrailSensor) -> Unit
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -198,6 +222,15 @@ private fun MaltrailContent(
 
         item {
             MaltrailHero(data = data)
+        }
+
+        data.sensorsOverview?.let { overview ->
+            item {
+                MaltrailSensorsCard(
+                    overview = overview,
+                    onSensorSelected = onSensorSelected
+                )
+            }
         }
 
         item {
@@ -634,5 +667,294 @@ private fun severityColor(event: MaltrailEvent): Color {
         else -> ServiceType.MALTRAIL.primaryColor
     }
 }
+
+@Composable
+private fun MaltrailSensorsCard(
+    overview: MaltrailSensorsOverview,
+    onSensorSelected: (MaltrailSensor) -> Unit
+) {
+    DashboardCard {
+        SectionHeader(
+            icon = Icons.Default.Router,
+            title = stringResource(R.string.maltrail_sensors),
+            count = overview.sensors.size
+        )
+
+        if (overview.hasServerIssues) {
+            Spacer(modifier = Modifier.height(10.dp))
+            SensorServerIssuesBanner(overview = overview)
+        }
+
+        if (overview.sensors.isEmpty()) {
+            Text(
+                text = stringResource(R.string.maltrail_no_sensors),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 10.dp)
+            )
+        } else {
+            Spacer(modifier = Modifier.height(12.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                overview.sensors.forEach { sensor ->
+                    MaltrailSensorRow(
+                        sensor = sensor,
+                        nowSeconds = overview.now,
+                        onClick = { onSensorSelected(sensor) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SensorServerIssuesBanner(overview: MaltrailSensorsOverview) {
+    val messages = buildList {
+        overview.write?.let { write ->
+            if (write.failing || write.dropped > 0L) {
+                add(stringResource(R.string.maltrail_server_write_error, write.dropped))
+            }
+        }
+        overview.alert?.let { alert ->
+            if (alert.failures > 0L) {
+                add(stringResource(R.string.maltrail_server_alert_error, alert.failures))
+            }
+        }
+        if (overview.rejected.isNotEmpty()) {
+            add(stringResource(R.string.maltrail_server_rejected, overview.rejected.joinToString(", ")))
+        }
+    }
+    if (messages.isEmpty()) return
+
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = StatusOrange.copy(alpha = 0.12f).compositeOver(MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, StatusOrange.copy(alpha = 0.25f)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = Icons.Default.Warning,
+                contentDescription = null,
+                tint = StatusOrange,
+                modifier = Modifier.size(18.dp)
+            )
+            Text(
+                text = messages.joinToString(" • "),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
+    }
+}
+
+@Composable
+private fun MaltrailSensorRow(
+    sensor: MaltrailSensor,
+    nowSeconds: Long,
+    onClick: () -> Unit
+) {
+    val statusColor = if (sensor.isStale) StatusOrange else StatusGreen
+    val statusLabel = stringResource(
+        if (sensor.isStale) R.string.maltrail_sensor_stale else R.string.maltrail_sensor_active
+    )
+
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.32f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = sensor.name,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    sensor.version?.takeIf { it.isNotBlank() }?.let { version ->
+                        TinyChip(version)
+                    }
+                }
+                val lastSeenText = formatSensorLastSeen(sensor.lastSeen, nowSeconds)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (lastSeenText != null) {
+                        Text(
+                            text = "${stringResource(R.string.maltrail_sensor_last_seen)}: $lastSeenText",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    if (sensor.isSkewed) {
+                        SensorStatusBadge(
+                            label = stringResource(R.string.maltrail_sensor_skewed),
+                            color = StatusOrange
+                        )
+                    }
+                }
+            }
+            SensorStatusBadge(label = statusLabel, color = statusColor)
+        }
+    }
+}
+
+@Composable
+private fun SensorStatusBadge(label: String, color: Color) {
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = color.copy(alpha = 0.14f).compositeOver(MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, color.copy(alpha = 0.28f))
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = color,
+            maxLines = 1,
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+        )
+    }
+}
+
+@Composable
+private fun MaltrailSensorSheet(
+    sensor: MaltrailSensor,
+    overview: MaltrailSensorsOverview?,
+    modifier: Modifier = Modifier
+) {
+    val statusColor = if (sensor.isStale) StatusOrange else StatusGreen
+    val statusLabel = stringResource(
+        if (sensor.isStale) R.string.maltrail_sensor_stale else R.string.maltrail_sensor_active
+    )
+
+    LazyColumn(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(max = 620.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(bottom = 32.dp)
+    ) {
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.maltrail_sensor_details),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = sensor.name,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                SensorStatusBadge(label = statusLabel, color = statusColor)
+            }
+        }
+
+        item { DetailRow(stringResource(R.string.maltrail_sensor_version), sensor.version) }
+        item { DetailRow(stringResource(R.string.maltrail_sensor_address), sensor.address) }
+        item { DetailRow(stringResource(R.string.maltrail_sensor_uptime), formatDurationSeconds(sensor.uptimeSeconds)) }
+        item { DetailRow(stringResource(R.string.maltrail_sensor_last_seen), formatTimestampSeconds(sensor.lastSeen)) }
+        item { DetailRow(stringResource(R.string.maltrail_sensor_captured), formatLong(sensor.captured)) }
+        item { DetailRow(stringResource(R.string.maltrail_sensor_sent), formatLong(sensor.sent)) }
+        item { DetailRow(stringResource(R.string.maltrail_sensor_dropped), formatLong(sensor.dropped)) }
+        item { DetailRow(stringResource(R.string.maltrail_sensor_lost), formatLong(sensor.lost)) }
+
+        overview?.write?.let { write ->
+            if (write.failing || write.dropped > 0L || !write.lastError.isNullOrBlank()) {
+                item {
+                    HorizontalDivider()
+                    Text(
+                        text = stringResource(R.string.maltrail_write_status),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                }
+                item { DetailRow(stringResource(R.string.maltrail_sensor_dropped), formatLong(write.dropped)) }
+                item { DetailRow(stringResource(R.string.maltrail_last_error), write.lastError) }
+                item { DetailRow(stringResource(R.string.maltrail_sensor_last_seen), formatTimestampSeconds(write.lastFailed)) }
+            }
+        }
+
+        overview?.alert?.let { alert ->
+            if (alert.failures > 0L || alert.dropped > 0L || alert.queued > 0L || !alert.lastError.isNullOrBlank()) {
+                item {
+                    HorizontalDivider()
+                    Text(
+                        text = stringResource(R.string.maltrail_alert_status),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                }
+                item { DetailRow(stringResource(R.string.maltrail_failures), formatLong(alert.failures)) }
+                item { DetailRow(stringResource(R.string.maltrail_queued), formatLong(alert.queued)) }
+                item { DetailRow(stringResource(R.string.maltrail_sensor_dropped), formatLong(alert.dropped)) }
+                item { DetailRow(stringResource(R.string.maltrail_last_error), alert.lastError) }
+            }
+        }
+    }
+}
+
+private fun formatSensorLastSeen(lastSeenSeconds: Long?, nowSeconds: Long): String? {
+    if (lastSeenSeconds == null || lastSeenSeconds <= 0L) return null
+    val nowMs = if (nowSeconds > 0L) nowSeconds * 1000L else System.currentTimeMillis()
+    return DateUtils.getRelativeTimeSpanString(
+        lastSeenSeconds * 1000L,
+        nowMs,
+        DateUtils.MINUTE_IN_MILLIS,
+        DateUtils.FORMAT_ABBREV_RELATIVE
+    ).toString()
+}
+
+private fun formatTimestampSeconds(seconds: Long?): String? {
+    if (seconds == null || seconds <= 0L) return null
+    val formatter = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM).withLocale(Locale.getDefault())
+    return formatter.format(Instant.ofEpochSecond(seconds).atZone(ZoneId.systemDefault()))
+}
+
+private fun formatDurationSeconds(seconds: Long?): String? {
+    if (seconds == null || seconds < 0L) return null
+    val days = seconds / 86_400L
+    val hours = (seconds % 86_400L) / 3_600L
+    val minutes = (seconds % 3_600L) / 60L
+    val secs = seconds % 60L
+    return buildList {
+        if (days > 0L) add("${days}d")
+        if (hours > 0L) add("${hours}h")
+        if (minutes > 0L) add("${minutes}m")
+        if (isEmpty() || secs > 0L) add("${secs}s")
+    }.joinToString(" ")
+}
+
+private fun formatLong(value: Long): String = NumberFormat.getInstance().format(value)
 
 private fun formatNumber(value: Int): String = NumberFormat.getInstance().format(value)
