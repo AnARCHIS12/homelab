@@ -24,6 +24,25 @@ However, we are officially **discontinuing and abandoning all iOS support**. We 
 
 ---
 
+## Security: we will not relax it
+
+**Requests to weaken certificate checks or to allow more unencrypted HTTP will be declined.** Please read this before opening an issue.
+
+Earlier versions were not secure. Up to 1.6.2, turning on "Allow self-signed" made the app accept **any** certificate: anyone able to intercept the connection could pose as your server and collect your passwords, API keys and tokens. We have done the work of securing the app since then, and we are not going back.
+
+What the app does, on purpose:
+
+- A certificate must be valid **and** issued for the address you use.
+- A self-signed certificate is accepted only if you enter its SHA-256 fingerprint, and its name must still match the address. A fingerprint does not replace that check.
+- Certificates from a private authority installed on the phone are not trusted.
+- Plain HTTP is blocked unless you explicitly allow it for that service. We advise against it: everything travels unencrypted.
+
+"It works in my browser" does not mean the connection is safe: a browser lets you click through a warning.
+
+**If your connection is refused**, fix the certificate rather than the app. The simplest way is a reverse proxy with a valid certificate (for example Let's Encrypt), or Tailscale Serve with its `*.ts.net` certificate, then use that name in Homelab.
+
+---
+
 ## 100% Free Software & Supporting the Maintainer
 
 Homelab is and will always remain **100% free and open-source**.
