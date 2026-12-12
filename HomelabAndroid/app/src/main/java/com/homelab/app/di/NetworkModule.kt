@@ -135,14 +135,8 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun provideDockmonApi(
-        retrofit: Retrofit,
-        dockmonCallFactory: com.homelab.app.data.remote.DockmonCallFactory
-    ): com.homelab.app.data.remote.api.DockmonApi {
-        return retrofit.newBuilder()
-            .callFactory(dockmonCallFactory)
-            .build()
-            .create(com.homelab.app.data.remote.api.DockmonApi::class.java)
+    fun provideDockmonApi(retrofit: Retrofit): com.homelab.app.data.remote.api.DockmonApi {
+        return retrofit.create(com.homelab.app.data.remote.api.DockmonApi::class.java)
     }
 
     @Provides

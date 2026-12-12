@@ -1,7 +1,6 @@
 package com.homelab.app.data.repository
 
 import android.net.Uri
-import com.homelab.app.data.remote.DockmonTls
 import com.homelab.app.data.remote.TlsClientSelector
 import com.homelab.app.data.remote.api.DockmonApi
 import javax.inject.Inject
@@ -75,8 +74,7 @@ class DockmonRepository @Inject constructor(
         url: String,
         apiKey: String,
         fallbackUrl: String? = null,
-        allowSelfSigned: Boolean = false,
-        customCertFingerprint: String? = null
+        allowSelfSigned: Boolean = false
     ) {
         require(apiKey.trim().isNotBlank()) { "DockMon API key is required." }
         val baseCandidates = listOf(cleanUrl(url), cleanOptionalUrl(fallbackUrl))
@@ -86,7 +84,7 @@ class DockmonRepository @Inject constructor(
         var lastError: Exception? = null
         for (base in baseCandidates) {
             try {
-                validateKey(base, apiKey, allowSelfSigned, customCertFingerprint)
+                validateKey(base, apiKey, allowSelfSigned)
                 return
             } catch (error: Exception) {
                 lastError = error
@@ -155,8 +153,7 @@ class DockmonRepository @Inject constructor(
     private suspend fun validateKey(
         baseUrl: String,
         apiKey: String,
-        allowSelfSigned: Boolean,
-        customCertFingerprint: String?
+        allowSelfSigned: Boolean
     ) = withContext(Dispatchers.IO) {
         val token = apiKey.trim().let { raw ->
             if (raw.startsWith("bearer ", ignoreCase = true)) raw.substring(7).trim() else raw
@@ -168,8 +165,7 @@ class DockmonRepository @Inject constructor(
             .addHeader("Authorization", "Bearer $token")
             .build()
 
-        val client = tlsClientSelector.forAllowSelfSigned(allowSelfSigned, request.url.toString())
-        DockmonTls.withPinnedHostname(client, customCertFingerprint)
+        tlsClientSelector.forAllowSelfSigned(allowSelfSigned, request.url.toString())
             .newCall(request)
             .execute()
             .use { response ->
