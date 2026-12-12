@@ -14,7 +14,7 @@ Repo: https://github.com/AnARCHIS12/homelab.git
 Builds:
   - versionName: 1.6.8
     versionCode: 46
-    commit: 13e1a47acab5a0a4ccc6557fd5fcc56e6b6f5833
+    commit: 65edf49525d1cd0ce61c5cf4303151b2b2db44d1
     subdir: HomelabAndroid/app
     gradle:
       - yes
