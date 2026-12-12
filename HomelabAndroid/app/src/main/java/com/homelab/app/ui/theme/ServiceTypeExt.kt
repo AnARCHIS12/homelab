@@ -130,7 +130,7 @@ val ServiceType.localIconRes: Int
         ServiceType.DOCKHAND -> R.drawable.service_dockhand
         ServiceType.DOCKMON -> R.drawable.service_dockmon
         ServiceType.KOMODO -> R.drawable.service_komodo
-        ServiceType.ARCANE -> 0
+        ServiceType.ARCANE -> R.drawable.service_arcane
         ServiceType.MALTRAIL -> R.drawable.service_maltrail
         ServiceType.UPTIME_KUMA -> R.drawable.service_uptime_kuma
         ServiceType.UNIFI_NETWORK -> R.drawable.service_unifi_network
