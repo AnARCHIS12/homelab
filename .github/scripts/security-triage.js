@@ -31,6 +31,13 @@ const CODE = [
     /certificates\s+src\s*=\s*"user"/,
 ];
 
+// The log line of a certificate that does not contain the address used: the refusal is intended.
+const NAME_REFUSAL = /\bHostname \S+ not verified\b/;
+
+function showsNameRefusal(title, body) {
+    return NAME_REFUSAL.test(`${title || ''}\n${body || ''}`);
+}
+
 function asksToWeaken(title, body) {
     const text = `${title || ''}\n${body || ''}`;
     if (ALWAYS.some((pattern) => pattern.test(text))) return true;
@@ -49,4 +56,4 @@ function diffWeakens(files) {
             .some((line) => CODE.some((pattern) => pattern.test(line))));
 }
 
-module.exports = { asksToWeaken, diffWeakens };
+module.exports = { asksToWeaken, showsNameRefusal, diffWeakens };

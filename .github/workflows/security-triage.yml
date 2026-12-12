@@ -24,7 +24,7 @@ jobs:
       - uses: actions/github-script@v7
         with:
           script: |
-            const { asksToWeaken, diffWeakens } = require(`${process.env.GITHUB_WORKSPACE}/.github/scripts/security-triage.js`);
+            const { asksToWeaken, showsNameRefusal, diffWeakens } = require(`${process.env.GITHUB_WORKSPACE}/.github/scripts/security-triage.js`);
             const issue = context.payload.issue;
             const pull = context.payload.pull_request;
             const item = issue || pull;
@@ -37,18 +37,27 @@ jobs:
               });
               declined = diffWeakens(files);
             }
-            if (!declined) return;
+            // Pull requests may quote that log line while fixing something, so issues only.
+            const refusal = !declined && issue ? showsNameRefusal(item.title, item.body) : false;
+            if (!declined && !refusal) return;
 
             const target = { ...context.repo, issue_number: item.number };
-            await github.rest.issues.createComment({
-              ...target,
-              body: [
+            const reply = refusal
+              ? [
+                'Thank you for the report and the log. This was closed automatically because it is not a bug: the certificate of the server does not contain the address you use, so the app refuses the connection on purpose, and we will not relax that check.',
+                '',
+                'See [why, and how to fix a refused connection](https://github.com/AnARCHIS12/homelab#security-we-will-not-relax-it).',
+                '',
+                'If the certificate does contain that address, leave a comment here and a maintainer will reopen it.',
+              ]
+              : [
                 'Thank you for taking the time to write. This was closed automatically because it looks like it would weaken the security of the app (certificate checks or unencrypted HTTP), which we will not do.',
                 '',
                 'See [why, and how to fix a refused connection](https://github.com/AnARCHIS12/homelab#security-we-will-not-relax-it).',
                 '',
                 'If this was detected by mistake, leave a comment here and a maintainer will reopen it.',
-              ].join('\n'),
-            });
-            await github.rest.issues.addLabels({ ...target, labels: ['security: declined'] });
+              ];
+            await github.rest.issues.createComment({ ...target, body: reply.join('\n') });
+            const label = refusal ? 'certificate: expected refusal' : 'security: declined';
+            await github.rest.issues.addLabels({ ...target, labels: [label] });
             await github.rest.issues.update({ ...target, state: 'closed', ...(issue ? { state_reason: 'not_planned' } : {}) });

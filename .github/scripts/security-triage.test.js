@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert');
-const { asksToWeaken, diffWeakens } = require('./security-triage.js');
+const { asksToWeaken, showsNameRefusal, diffWeakens } = require('./security-triage.js');
 
 test('closes requests to weaken security', () => {
     for (const text of [
@@ -23,6 +23,12 @@ test('leaves ordinary reports open', () => {
         'HTTPS certificate\n\nSelf-signed',
         'Please add support for Immich',
     ]) assert.ok(!asksToWeaken('', text), text);
+});
+
+test('recognizes an intended refusal from its log line only', () => {
+    assert.ok(showsNameRefusal('', 'WARN ErrorHandler: Handling error (Hostname 192.168.1.104 not verified:'));
+    assert.ok(!showsNameRefusal('', 'The app crashes and the hostname is not resolved'));
+    assert.ok(!showsNameRefusal('', 'My self-signed certificate fingerprint is refused'));
 });
 
 test('flags pull requests that weaken TLS, not their tests or docs', () => {
