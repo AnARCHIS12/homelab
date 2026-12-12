@@ -1,2 +1,3 @@
 - Fixes for DockMon and qBittorrent
 - Clearer messages when a connection is refused
+- Forgejo now shown alongside Gitea
