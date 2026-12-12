@@ -3,6 +3,10 @@ description: Ask for a new integration.
 title: "[Service] <service name>"
 labels: ["enhancement"]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        **Security is not negotiable.** Requests to weaken certificate checks (accept any certificate, ignore the name, add a "trust anyway" button) or to allow more unencrypted HTTP will be declined. A refused connection is not a bug if the certificate does not contain the address you use, or if HTTP is not allowed for the service. Please read [why, and how to fix it](https://github.com/AnARCHIS12/homelab#security-we-will-not-relax-it) before opening an issue.
   - type: input
     id: name
     attributes:
