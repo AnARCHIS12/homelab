@@ -1,0 +1,22 @@
+name: Feature request
+description: Suggest an improvement to the app or to an existing integration.
+title: "[Feature] <short description>"
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What would you like?
+      description: Describe what you would like to do and why.
+    validations:
+      required: true
+  - type: input
+    id: service
+    attributes:
+      label: Service concerned
+      description: Leave empty if it concerns the whole app.
+  - type: textarea
+    id: extra
+    attributes:
+      label: Additional information
+      description: Screenshots, examples from other apps, links.

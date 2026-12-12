@@ -1,0 +1,2 @@
+- Correction de problèmes de connexion, notamment avec Proxmox.
+- Améliorations pour Dockhand.
