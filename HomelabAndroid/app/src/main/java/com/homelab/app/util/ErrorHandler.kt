@@ -2,6 +2,7 @@ package com.homelab.app.util
 
 import android.content.Context
 import com.homelab.app.R
+import com.homelab.app.data.remote.CleartextBlockedException
 import com.homelab.app.data.remote.HtmlResponseException
 import com.homelab.app.data.repository.CraftyApiException
 import com.homelab.app.data.repository.PatchmonApiException
@@ -21,6 +22,9 @@ object ErrorHandler {
             CertificateProblem.FINGERPRINT_MISMATCH -> return context.getString(R.string.error_certificate_fingerprint)
             CertificateProblem.UNTRUSTED -> return context.getString(R.string.error_certificate_untrusted)
             null -> Unit
+        }
+        if (generateSequence(error) { it.cause }.take(10).any { it is CleartextBlockedException }) {
+            return context.getString(R.string.error_http_blocked)
         }
         return when (error) {
             is HtmlResponseException -> {

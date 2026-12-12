@@ -9,6 +9,7 @@
     <string name="error_certificate_name">Conexión rechazada: el certificado del servidor no corresponde a la dirección usada, y Homelab no lo permite. Usa una dirección incluida en el certificado, o un certificado que contenga esta dirección (por ejemplo, un proxy inverso con un certificado válido).</string>
     <string name="error_certificate_fingerprint">Conexión rechazada: el certificado del servidor no corresponde a la huella introducida. Comprueba la huella, cambia cuando se renueva el certificado.</string>
     <string name="error_certificate_untrusted">Conexión rechazada: el certificado del servidor no está reconocido (autofirmado, autoridad privada o caducado), y Homelab no lo permite. Usa un certificado válido de una autoridad reconocida, o introduce la huella SHA-256 de este certificado al añadir el servicio.</string>
+    <string name="error_http_blocked">Conexión rechazada: el HTTP sin cifrar no está permitido para este servicio, porque tus credenciales viajarían en claro. Usa una dirección https:// con un certificado válido (comprueba también la dirección de respaldo).</string>
     <string name="error_parsing">Error de análisis de datos. La respuesta del servidor no tiene el formato esperado.</string>
     <string name="error_html_response">El servidor devolvió una página HTML en lugar de JSON. Revisa la configuración del proxy/SSO.</string>
     <string name="error_service_unavailable">Servicio no disponible</string>

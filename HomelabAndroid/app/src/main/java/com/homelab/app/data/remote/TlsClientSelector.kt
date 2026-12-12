@@ -77,7 +77,7 @@ class TlsClientSelector @Inject constructor(
                 builder.addInterceptor { chain ->
                     val request = chain.request()
                     if (!request.isHttps) {
-                        throw SecurityException("Cleartext HTTP traffic is blocked for instance ${instance.label}")
+                        throw CleartextBlockedException(instance.label)
                     }
                     chain.proceed(request)
                 }
