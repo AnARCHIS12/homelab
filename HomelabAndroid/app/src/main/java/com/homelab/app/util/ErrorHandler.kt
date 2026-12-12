@@ -16,6 +16,12 @@ import java.net.UnknownHostException
 object ErrorHandler {
     fun getMessage(context: Context, error: Throwable?): String {
         Logger.e("ErrorHandler", "Handling error", error)
+        when (CertificateProblem.of(error)) {
+            CertificateProblem.NAME_MISMATCH -> return context.getString(R.string.error_certificate_name)
+            CertificateProblem.FINGERPRINT_MISMATCH -> return context.getString(R.string.error_certificate_fingerprint)
+            CertificateProblem.UNTRUSTED -> return context.getString(R.string.error_certificate_untrusted)
+            null -> Unit
+        }
         return when (error) {
             is HtmlResponseException -> {
                 when (error.statusCode) {

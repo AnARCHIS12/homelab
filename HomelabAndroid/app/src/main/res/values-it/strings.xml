@@ -8,6 +8,9 @@
     <string name="error_server_unreachable">Server irraggiungibile. Controlla la rete o l\'indirizzo IP.</string>
     <string name="error_timeout">Richiesta scaduta. Il server ha impiegato troppo tempo per rispondere.</string>
     <string name="error_network">Errore di rete. Controlla la tua connessione internet.</string>
+    <string name="error_certificate_name">Connessione rifiutata: il certificato del server non corrisponde all\'indirizzo usato, e Homelab non lo consente. Usa un indirizzo presente nel certificato, o un certificato che contenga questo indirizzo (ad esempio un reverse proxy con un certificato valido).</string>
+    <string name="error_certificate_fingerprint">Connessione rifiutata: il certificato del server non corrisponde all\'impronta inserita. Controlla l\'impronta, cambia quando il certificato viene rinnovato.</string>
+    <string name="error_certificate_untrusted">Connessione rifiutata: il certificato del server non è riconosciuto (autofirmato, autorità privata o scaduto), e Homelab non lo consente. Usa un certificato valido di un\'autorità riconosciuta, oppure inserisci l\'impronta SHA-256 di questo certificato quando aggiungi il servizio.</string>
     <string name="error_parsing">Errore di parsing dei dati. La risposta del server non è nel formato previsto.</string>
     <string name="error_html_response">Il server ha restituito una pagina HTML invece di JSON. Controlla la configurazione del proxy/SSO.</string>
     <string name="error_service_unavailable">Servizio non disponibile</string>

@@ -6,6 +6,9 @@
     <string name="error_unknown">Unbekannter Fehler</string>
     <string name="error">Fehler</string>
     <string name="error_network">Netzwerkfehler. Bitte Internetverbindung prüfen.</string>
+    <string name="error_certificate_name">Verbindung abgelehnt: Das Serverzertifikat passt nicht zur verwendeten Adresse, und Homelab erlaubt das nicht. Verwende eine Adresse, die im Zertifikat steht, oder ein Zertifikat, das diese Adresse enthält (zum Beispiel ein Reverse-Proxy mit gültigem Zertifikat).</string>
+    <string name="error_certificate_fingerprint">Verbindung abgelehnt: Das Serverzertifikat passt nicht zum eingegebenen Fingerabdruck. Prüfe den Fingerabdruck, er ändert sich, wenn das Zertifikat erneuert wird.</string>
+    <string name="error_certificate_untrusted">Verbindung abgelehnt: Das Serverzertifikat wird nicht anerkannt (selbstsigniert, private Zertifizierungsstelle oder abgelaufen), und Homelab erlaubt das nicht. Verwende ein gültiges Zertifikat einer anerkannten Stelle oder gib beim Hinzufügen des Dienstes den SHA-256-Fingerabdruck dieses Zertifikats ein.</string>
     <string name="error_parsing">Daten-Parsing-Fehler. Die Serverantwort hat nicht das erwartete Format.</string>
     <string name="error_html_response">Der Server hat HTML statt JSON zurückgegeben. Bitte Proxy/SSO-Konfiguration prüfen.</string>
     <string name="error_service_unavailable">Dienst nicht verfügbar</string>
