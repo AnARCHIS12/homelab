@@ -48,6 +48,7 @@ val ServiceType.primaryColor: Color
         ServiceType.DOCKHAND -> Color(0xFF4A90A4)
         ServiceType.DOCKMON -> Color(0xFF0EA5E9)
         ServiceType.KOMODO -> if (isThemeDark()) Color(0xFFF97316) else Color(0xFFC2410C)
+        ServiceType.ARCANE -> if (isThemeDark()) Color(0xFFA78BFA) else Color(0xFF7C3AED)
         ServiceType.MALTRAIL -> Color(0xFFDC2626)
         ServiceType.UPTIME_KUMA -> if (isThemeDark()) Color(0xFF22C55E) else Color(0xFF15803D)
         ServiceType.UNIFI_NETWORK -> Color(0xFF007AFF)
@@ -88,6 +89,7 @@ val ServiceType.backgroundColor: Color
         ServiceType.DOCKHAND -> Color(0xFF4A90A4).copy(alpha = 0.10f)
         ServiceType.DOCKMON -> Color(0xFF0EA5E9).copy(alpha = 0.12f)
         ServiceType.KOMODO -> Color(0xFFF97316).copy(alpha = 0.12f)
+        ServiceType.ARCANE -> Color(0xFF7C3AED).copy(alpha = 0.12f)
         ServiceType.MALTRAIL -> Color(0xFFDC2626).copy(alpha = 0.12f)
         ServiceType.UPTIME_KUMA -> Color(0xFF22C55E).copy(alpha = 0.12f)
         ServiceType.UNIFI_NETWORK -> Color(0xFF007AFF).copy(alpha = 0.12f)
@@ -128,6 +130,7 @@ val ServiceType.localIconRes: Int
         ServiceType.DOCKHAND -> R.drawable.service_dockhand
         ServiceType.DOCKMON -> R.drawable.service_dockmon
         ServiceType.KOMODO -> R.drawable.service_komodo
+        ServiceType.ARCANE -> 0
         ServiceType.MALTRAIL -> R.drawable.service_maltrail
         ServiceType.UPTIME_KUMA -> R.drawable.service_uptime_kuma
         ServiceType.UNIFI_NETWORK -> R.drawable.service_unifi_network
@@ -166,6 +169,7 @@ val ServiceType.fallbackIcon: ImageVector
         ServiceType.DOCKHAND -> Icons.Default.Hub
         ServiceType.DOCKMON -> Icons.Default.Hub
         ServiceType.KOMODO -> Icons.Default.Widgets
+        ServiceType.ARCANE -> Icons.Default.Hub
         ServiceType.MALTRAIL -> Icons.Default.Security
         ServiceType.UPTIME_KUMA -> Icons.Default.CheckCircle
         ServiceType.UNIFI_NETWORK -> Icons.Default.Router

@@ -5,6 +5,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.homelab.app.R
+import com.homelab.app.data.repository.ArcaneRepository
 import com.homelab.app.data.repository.BeszelRepository
 import com.homelab.app.data.repository.DockhandRepository
 import com.homelab.app.data.repository.DockmonRepository
@@ -56,6 +57,7 @@ class ServiceLoginViewModel @Inject constructor(
     private val servicesRepository: ServicesRepository,
     private val serviceInstancesRepository: ServiceInstancesRepository,
     private val portainerRepository: PortainerRepository,
+    private val arcaneRepository: ArcaneRepository,
     private val piholeRepository: PiholeRepository,
     private val adGuardHomeRepository: AdGuardHomeRepository,
     private val beszelRepository: BeszelRepository,
@@ -446,6 +448,26 @@ class ServiceLoginViewModel @Inject constructor(
                                 label = normalizedLabel,
                                 url = cleanUrl,
                                 apiKey = trimmedApiKey,
+                                fallbackUrl = cleanFallbackUrl
+                            )
+                        }
+                        ServiceType.ARCANE -> {
+                            val resolvedApiKey = trimmedApiKey.ifBlank {
+                                if (existing != null && existing.url == cleanUrl) existing.apiKey.orEmpty() else ""
+                            }
+                            require(resolvedApiKey.isNotBlank()) { context.getString(R.string.login_error_api_key_required) }
+                            arcaneRepository.authenticate(
+                                url = cleanUrl,
+                                apiKey = resolvedApiKey,
+                                fallbackUrl = cleanFallbackUrl,
+                                allowSelfSigned = allowSelfSigned
+                            )
+                            ServiceInstance(
+                                id = instanceId,
+                                type = serviceType,
+                                label = normalizedLabel,
+                                url = cleanUrl,
+                                apiKey = resolvedApiKey,
                                 fallbackUrl = cleanFallbackUrl
                             )
                         }

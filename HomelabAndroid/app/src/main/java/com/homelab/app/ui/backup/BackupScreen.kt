@@ -674,6 +674,7 @@ private fun backupServiceDisplayName(type: ServiceType): String {
         ServiceType.DOCKHAND -> stringResource(R.string.service_dockhand)
         ServiceType.DOCKMON -> stringResource(R.string.service_dockmon)
         ServiceType.KOMODO -> stringResource(R.string.service_komodo)
+        ServiceType.ARCANE -> stringResource(R.string.service_arcane)
         ServiceType.MALTRAIL -> stringResource(R.string.service_maltrail)
         ServiceType.UPTIME_KUMA -> stringResource(R.string.service_uptime_kuma)
         ServiceType.UNIFI_NETWORK -> stringResource(R.string.service_unifi_network)

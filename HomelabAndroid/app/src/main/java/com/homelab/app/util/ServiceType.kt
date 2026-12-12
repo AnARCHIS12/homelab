@@ -21,6 +21,7 @@ enum class ServiceType(val displayName: String) {
     DOCKHAND("Dockhand"),
     DOCKMON("DockMon"),
     KOMODO("Komodo"),
+    ARCANE("Arcane"),
     MALTRAIL("Maltrail"),
     UPTIME_KUMA("Uptime Kuma"),
     UNIFI_NETWORK("Ubiquiti Network"),
@@ -70,6 +71,7 @@ enum class ServiceType(val displayName: String) {
                 "DOCKHAND" -> DOCKHAND
                 "DOCKMON" -> DOCKMON
                 "KOMODO" -> KOMODO
+                "ARCANE" -> ARCANE
                 "MALTRAIL" -> MALTRAIL
                 "UPTIMEKUMA",
                 "UPTIME_KUMA" -> UPTIME_KUMA

@@ -247,6 +247,7 @@ fun ServiceLoginScreen(
                 ServiceType.DOCKHAND -> stringResource(R.string.login_hint_dockhand)
                 ServiceType.DOCKMON -> stringResource(R.string.login_hint_dockmon)
                 ServiceType.KOMODO -> stringResource(R.string.login_hint_komodo)
+                ServiceType.ARCANE -> stringResource(R.string.login_hint_arcane)
                 ServiceType.MALTRAIL -> stringResource(R.string.login_hint_maltrail)
                 ServiceType.UPTIME_KUMA -> stringResource(R.string.login_hint_uptime_kuma)
                 ServiceType.UNIFI_NETWORK -> stringResource(R.string.login_hint_unifi_network)
@@ -605,6 +606,7 @@ fun ServiceLoginScreen(
                 serviceType == ServiceType.LINUX_UPDATE ||
                 serviceType == ServiceType.DOCKMON ||
                 serviceType == ServiceType.KOMODO ||
+                serviceType == ServiceType.ARCANE ||
                 serviceType == ServiceType.UNIFI_NETWORK ||
                 serviceType == ServiceType.JELLYSTAT ||
                 serviceType == ServiceType.PLEX ||

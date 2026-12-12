@@ -140,6 +140,7 @@ class ServicesRepository @Inject constructor(
                     ServiceType.LINUX_UPDATE -> listOf("/api/dashboard/stats", "")
                     ServiceType.TECHNITIUM -> listOf("/api/user/login", "/api/dashboard/stats/get", "")
                     ServiceType.KOMODO -> listOf("", "/read/GetVersion")
+                    ServiceType.ARCANE -> listOf("/api/agents?limit=1", "/api/version", "")
                     ServiceType.MALTRAIL -> listOf("/counts", "/events", "")
                     ServiceType.UPTIME_KUMA -> listOf("/metrics", "")
                     ServiceType.UNIFI_NETWORK -> listOf("/proxy/network/integration/v1/sites", "/v1/sites", "")

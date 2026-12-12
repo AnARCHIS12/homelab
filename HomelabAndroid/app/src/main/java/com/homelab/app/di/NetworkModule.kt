@@ -222,4 +222,10 @@ object NetworkModule {
     fun provideCalagopusApi(retrofit: Retrofit): com.homelab.app.data.remote.api.CalagopusApi {
         return retrofit.create(com.homelab.app.data.remote.api.CalagopusApi::class.java)
     }
+
+    @Provides
+    @Singleton
+    fun provideArcaneApi(retrofit: Retrofit): com.homelab.app.data.remote.api.ArcaneApi {
+        return retrofit.create(com.homelab.app.data.remote.api.ArcaneApi::class.java)
+    }
 }
