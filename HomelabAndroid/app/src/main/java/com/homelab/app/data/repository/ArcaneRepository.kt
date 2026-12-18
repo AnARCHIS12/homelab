@@ -5,8 +5,10 @@ import com.homelab.app.data.remote.api.ArcaneApi
 import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonArray
@@ -110,15 +112,40 @@ class ArcaneRepository @Inject constructor(
 
     suspend fun getSummary(instanceId: String): ArcaneSummary = coroutineScope {
         val environments = fetchEnvironments(instanceId)
-        val envId = environments.firstOrNull { it.isOnline }?.id
-            ?: environments.firstOrNull()?.id
-            ?: "0"
-        val (containers, counts) = fetchContainers(instanceId, envId)
-        val running = counts?.first ?: containers.count { it.isRunning }
-        val total = counts?.second ?: containers.size
+        val targetIds = if (environments.isEmpty()) {
+            listOf("0")
+        } else {
+            environments.map { it.id }.distinct()
+        }
+
+        val results = targetIds.map { envId ->
+            async {
+                try {
+                    Result.success(fetchContainers(instanceId, envId))
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Result.failure(e)
+                }
+            }
+        }.awaitAll()
+
+        val successes = results.mapNotNull { it.getOrNull() }
+        if (successes.isEmpty()) {
+            throw results.firstNotNullOfOrNull { it.exceptionOrNull() }
+                ?: IllegalStateException("Failed to fetch Arcane containers.")
+        }
+
+        var totalRunning = 0
+        var totalContainers = 0
+        for ((containers, counts) in successes) {
+            totalRunning += counts?.first ?: containers.count { it.isRunning }
+            totalContainers += counts?.second ?: containers.size
+        }
+
         ArcaneSummary(
-            runningContainers = running,
-            totalContainers = total,
+            runningContainers = totalRunning,
+            totalContainers = totalContainers,
             environmentCount = environments.size
         )
     }

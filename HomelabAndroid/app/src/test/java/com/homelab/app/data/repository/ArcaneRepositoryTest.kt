@@ -100,4 +100,31 @@ class ArcaneRepositoryTest {
         assertEquals(5, summary.totalContainers)
         assertEquals(1, summary.environmentCount)
     }
+
+    @Test
+    fun `getSummary aggregates containers across all environments`() = runTest {
+        coEvery { api.getAgents(instanceId = "inst-1") } returns Json.parseToJsonElement(
+            """
+            {
+              "data": [
+                {"id": "0", "name": "local", "status": "online", "enabled": true, "connected": true},
+                {"id": "env-2", "name": "nas", "status": "online", "enabled": true, "connected": true},
+                {"id": "env-3", "name": "offline-node", "status": "offline", "enabled": true, "connected": false}
+              ]
+            }
+            """.trimIndent()
+        )
+        coEvery { api.getAgentContainers(instanceId = "inst-1", envId = "0") } returns Json.parseToJsonElement(
+            """{"data": [], "counts": {"runningContainers": 3, "totalContainers": 5}}"""
+        )
+        coEvery { api.getAgentContainers(instanceId = "inst-1", envId = "env-2") } returns Json.parseToJsonElement(
+            """{"data": [], "counts": {"runningContainers": 7, "totalContainers": 8}}"""
+        )
+        coEvery { api.getAgentContainers(instanceId = "inst-1", envId = "env-3") } throws RuntimeException("offline")
+
+        val summary = repository.getSummary("inst-1")
+        assertEquals(10, summary.runningContainers)
+        assertEquals(13, summary.totalContainers)
+        assertEquals(3, summary.environmentCount)
+    }
 }
