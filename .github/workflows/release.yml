@@ -89,18 +89,40 @@ jobs:
         run: |
           TAG="${{ steps.vars.outputs.tag }}"
           VERSION="${{ steps.vars.outputs.version }}"
-          
+          VERSION_CODE="${{ steps.vars.outputs.version_code }}"
+
           if [ -n "${{ github.event.inputs.release_notes }}" ]; then
             echo '${{ github.event.inputs.release_notes }}' > release_notes.md
           else
-            cat <<EOF > release_notes.md
-          # Homelab $TAG
+            CHANGELOG_FILE="fastlane/metadata/android/en-US/changelogs/${VERSION_CODE}.txt"
+            WHATS_NEW=""
+            if [ -f "$CHANGELOG_FILE" ]; then
+              WHATS_NEW="$(cat "$CHANGELOG_FILE")"
+            fi
 
-          Homelab is a 100% free, privacy-first, and native Android dashboard for monitoring and managing your self-hosted homelab.
+            PREV_TAG=$(git describe --tags --abbrev=0 --match 'v*' HEAD^ 2>/dev/null || true)
+            COMMITS=""
+            if [ -n "$PREV_TAG" ]; then
+              COMMITS=$(git log --no-merges --pretty=format:"- %s" "${PREV_TAG}..HEAD" | grep -vE "^- chore\(release\):" || true)
+            fi
 
+            {
+              echo "# Homelab $TAG"
+              echo ""
+              if [ -n "$WHATS_NEW" ]; then
+                echo "## What's New"
+                echo "$WHATS_NEW"
+                echo ""
+              fi
+              if [ -n "$COMMITS" ]; then
+                echo "## Changes"
+                echo "$COMMITS"
+                echo ""
+              fi
+              cat <<EOF
           ## Highlights
           - Native Jetpack Compose & Material 3 UI
-          - Support for 34+ self-hosted services
+          - Support for 35+ self-hosted services
           - Hardware-backed Android KeyStore AES-256-GCM encryption
           - PBKDF2 PIN hashing and Biometric Unlock
           - Screen capture protection (\`FLAG_SECURE\`)
@@ -115,6 +137,7 @@ jobs:
           SHA256: $(cat release-artifacts/Homelab.apk.sha256 | awk '{print $1}')
           \`\`\`
           EOF
+            } > release_notes.md
           fi
 
       - name: Publish GitHub Release
