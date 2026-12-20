@@ -9,6 +9,7 @@ document.addEventListener('DOMContentLoaded', () => {
     { name: 'Dockhand', category: 'infrastructure', catName: 'Core Infrastructure', icon: 'https://cdn.jsdelivr.net/gh/selfhst/icons/png/dockhand.png' },
     { name: 'DockMon', category: 'infrastructure', catName: 'Core Infrastructure', icon: 'https://cdn.jsdelivr.net/gh/selfhst/icons/png/dockmon.png' },
     { name: 'Komodo', category: 'infrastructure', catName: 'Core Infrastructure', icon: 'assets/icons/komodo.png' },
+    { name: 'Arcane', category: 'infrastructure', catName: 'Core Infrastructure', icon: 'assets/icons/arcane.png' },
     { name: 'Beszel', category: 'infrastructure', catName: 'Core Infrastructure', icon: 'https://cdn.jsdelivr.net/gh/selfhst/icons/png/beszel.png' },
     { name: 'Linux Update', category: 'infrastructure', catName: 'Core Infrastructure', icon: 'https://cdn.jsdelivr.net/gh/selfhst/icons/png/linux-update-dashboard.png' },
     { name: 'Crafty Controller', category: 'infrastructure', catName: 'Core Infrastructure', icon: 'https://cdn.jsdelivr.net/gh/selfhst/icons/png/crafty-controller.png' },

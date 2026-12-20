@@ -65,7 +65,7 @@ If you appreciate the daily maintenance effort and wish to support me personally
 
 ## Highlights
 
-- **34 integrated service dashboards** across infrastructure, networking, media automation, observability, and developer tooling.
+- **35 integrated service dashboards** across infrastructure, networking, media automation, observability, and developer tooling.
 - **One app, many instances**: add multiple instances of the same service and switch between them seamlessly.
 - **100% Native Android**: built with Kotlin, Jetpack Compose, Material 3, dynamic theming, and Kotlin Coroutines/Flow.
 - **Robust Security & Privacy**: hardware-backed Android KeyStore credential encryption (AES-256-GCM), PBKDF2 PIN protection, screenshot protection (`FLAG_SECURE`), and strict default HTTPS.
@@ -85,6 +85,7 @@ If you appreciate the daily maintenance effort and wish to support me personally
 - <img src="https://cdn.jsdelivr.net/gh/selfhst/icons/png/dockhand.png" width="18" style="vertical-align:middle"> **Dockhand**: native container management dashboard.
 - <img src="https://cdn.jsdelivr.net/gh/selfhst/icons/png/dockmon.png" width="18" style="vertical-align:middle"> **DockMon**: Docker host and container monitoring with logs, restart, and update actions.
 - <img src="media-docs/icons/komodo.png" width="18" style="vertical-align:middle"> **Komodo**: resource, deployment, stack, and server monitoring.
+- <img src="media-docs/icons/arcane.png" width="18" style="vertical-align:middle"> **Arcane**: Docker management across environments, containers, stacks, and aggregated summaries.
 - <img src="https://cdn.jsdelivr.net/gh/selfhst/icons/png/beszel.png" width="18" style="vertical-align:middle"> **Beszel**: server monitoring across nodes.
 - <img src="https://cdn.jsdelivr.net/gh/selfhst/icons/png/linux-update-dashboard.png" width="18" style="vertical-align:middle"> **Linux Update**: pending package updates across hosts.
 - <img src="https://cdn.jsdelivr.net/gh/selfhst/icons/png/crafty-controller.png" width="18" style="vertical-align:middle"> **Crafty Controller**: game server management dashboard.
