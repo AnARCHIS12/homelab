@@ -1,0 +1,1 @@
+Add Arcane Docker management integration (with official icon and aggregated container counts across all environments), Maltrail sensors overview and detail sheet, and replace dead AdGuard filter presets with active open-source lists.

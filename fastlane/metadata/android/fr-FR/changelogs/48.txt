@@ -1,0 +1,1 @@
+Ajout de l'intégration Arcane pour la gestion Docker (avec icône officielle et agrégation des compteurs de conteneurs sur tous les environnements), vue d'ensemble et fiche détaillée des capteurs Maltrail, et remplacement des listes AdGuard inactives par des listes libres actives.
