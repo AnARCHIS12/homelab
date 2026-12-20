@@ -3,6 +3,7 @@ package com.homelab.app.ui.home
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.homelab.app.data.repository.ArcaneRepository
 import com.homelab.app.data.repository.BeszelRepository
 import com.homelab.app.data.repository.DockhandRepository
 import com.homelab.app.data.repository.DockmonRepository
@@ -51,6 +52,7 @@ import kotlin.math.floor
 class HomeViewModel @Inject constructor(
     private val servicesRepository: ServicesRepository,
     private val portainerRepository: PortainerRepository,
+    private val arcaneRepository: ArcaneRepository,
     private val piholeRepository: PiholeRepository,
     private val adGuardHomeRepository: AdGuardHomeRepository,
     private val jellystatRepository: JellystatRepository,
@@ -302,6 +304,10 @@ class HomeViewModel @Inject constructor(
             ServiceType.KOMODO -> {
                 val summary = komodoRepository.getSummary(instanceId)
                 InstanceSummary("${summary.runningContainers}", "/ ${summary.totalContainers}", "komodo_containers")
+            }
+            ServiceType.ARCANE -> {
+                val summary = arcaneRepository.getSummary(instanceId)
+                InstanceSummary("${summary.runningContainers}", "/ ${summary.totalContainers}", "arcane_containers")
             }
             ServiceType.MALTRAIL -> {
                 val summary = maltrailRepository.getSummary(instanceId)

@@ -34,6 +34,7 @@ class SseClient @Inject constructor(
                 ServiceType.DOCKHAND -> "Dockhand"
                 ServiceType.DOCKMON -> "DockMon"
                 ServiceType.KOMODO -> "Komodo"
+                ServiceType.ARCANE -> "Arcane"
                 ServiceType.MALTRAIL -> "Maltrail"
                 ServiceType.UPTIME_KUMA -> "Uptime Kuma"
                 ServiceType.UNIFI_NETWORK -> "Ubiquiti Network"

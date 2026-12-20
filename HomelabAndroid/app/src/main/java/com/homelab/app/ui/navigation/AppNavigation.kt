@@ -88,6 +88,7 @@ private fun dashboardRoute(type: ServiceType, instanceId: String): String {
         ServiceType.DOCKHAND -> "dockhand/$instanceId/dashboard"
         ServiceType.DOCKMON -> "dockmon/$instanceId/dashboard"
         ServiceType.KOMODO -> "komodo/$instanceId/dashboard"
+        ServiceType.ARCANE -> "arcane/$instanceId/dashboard"
         ServiceType.MALTRAIL -> "maltrail/$instanceId/dashboard"
         ServiceType.UPTIME_KUMA -> "uptime-kuma/$instanceId/dashboard"
         ServiceType.UNIFI_NETWORK -> "unifi/$instanceId/dashboard"
@@ -685,6 +686,23 @@ fun AppNavigation(
                         if (newInstanceId != instanceId) {
                             navController.navigate(dashboardRoute(ServiceType.DOCKMON, newInstanceId)) {
                                 popUpTo("dockmon/$instanceId/dashboard") { inclusive = true }
+                            }
+                        }
+                    }
+                )
+            }
+
+            composable(
+                route = "arcane/{instanceId}/dashboard",
+                arguments = listOf(androidx.navigation.navArgument("instanceId") { type = NavType.StringType })
+            ) { backStackEntry ->
+                val instanceId = backStackEntry.arguments?.getString("instanceId") ?: return@composable
+                com.homelab.app.ui.arcane.ArcaneDashboardScreen(
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToInstance = { newInstanceId ->
+                        if (newInstanceId != instanceId) {
+                            navController.navigate(dashboardRoute(ServiceType.ARCANE, newInstanceId)) {
+                                popUpTo("arcane/$instanceId/dashboard") { inclusive = true }
                             }
                         }
                     }

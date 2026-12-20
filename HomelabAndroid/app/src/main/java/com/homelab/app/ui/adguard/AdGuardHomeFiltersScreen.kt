@@ -346,17 +346,17 @@ private fun AddFilterSheet(
         FilterPreset("EasyPrivacy", "https://easylist.to/easylist/easyprivacy.txt"),
         FilterPreset("uBlock Filters", "https://filters.adtidy.org/extension/ublock/filters/2.txt"),
         FilterPreset("uBlock Privacy", "https://filters.adtidy.org/extension/ublock/filters/3.txt"),
-        FilterPreset("uBlock Badware", "https://filters.adtidy.org/extension/ublock/filters/50.txt"),
+        FilterPreset("uBlock Badware", "https://ublockorigin.github.io/uAssets/filters/badware.txt"),
         FilterPreset("Peter Lowe", "https://pgl.yoyo.org/adservers/serverlist.php?hostformat=hosts&showintro=0&mimetype=plaintext"),
-        FilterPreset("MalwareDomains", "https://mirror1.malwaredomains.com/files/justdomains"),
-        FilterPreset("URLHaus", "https://urlhaus.abuse.ch/downloads/hostfile/"),
-        FilterPreset("HaGeZi Multi PRO", "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/hosts/pro.txt"),
-        FilterPreset("HaGeZi Light", "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/hosts/light.txt"),
+        FilterPreset("HaGeZi TIF (Medium)", "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/tif.medium.txt"),
+        FilterPreset("URLHaus", "https://malware-filter.gitlab.io/malware-filter/urlhaus-filter-hosts.txt"),
+        FilterPreset("HaGeZi Multi PRO", "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/pro.txt"),
+        FilterPreset("HaGeZi Light", "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/light.txt"),
         FilterPreset("1Hosts (Lite)", "https://badmojr.github.io/1Hosts/Lite/hosts.txt"),
         FilterPreset("Dan Pollock", "https://someonewhocares.org/hosts/hosts"),
         FilterPreset("NoCoin", "https://raw.githubusercontent.com/hoshsadiq/adblock-nocoin-list/master/hosts.txt"),
         FilterPreset("Phishing Army", "https://phishing.army/download/phishing_army_blocklist.txt"),
-        FilterPreset("DuckDuckGo Tracker Radar", "https://raw.githubusercontent.com/duckduckgo/tracker-radar/main/build-data/generated/hostnames/hosts.txt")
+        FilterPreset("DandelionSprout Anti-Malware", "https://raw.githubusercontent.com/DandelionSprout/adfilt/master/Alternate%20versions%20Anti-Malware%20List/AntiMalwareHosts.txt")
     ) }
 
     ModalBottomSheet(onDismissRequest = onDismiss) {

@@ -490,6 +490,11 @@ class AuthInterceptor @Inject constructor(
                     builder.addHeader("X-Api-Secret", it)
                 }
             }
+            ServiceType.ARCANE -> {
+                instance.apiKey?.trim()?.takeIf { it.isNotBlank() }?.let {
+                    builder.addHeader("X-API-Key", it)
+                }
+            }
             ServiceType.MALTRAIL -> {
                 if (instance.token.isNotBlank()) {
                     builder.addHeader("Cookie", instance.token)

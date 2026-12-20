@@ -27,9 +27,14 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import okhttp3.FormBody
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Request
 import okhttp3.Response
 import java.security.MessageDigest
+import javax.crypto.Mac
+import javax.crypto.SecretKeyFactory
+import javax.crypto.spec.PBEKeySpec
+import javax.crypto.spec.SecretKeySpec
 
 data class MaltrailCountPoint(
     val timestamp: Long,
@@ -145,6 +150,11 @@ data class MaltrailSummary(
     val totalFindings: Int
 )
 
+/** What Maltrail 3.7 hands out before a login: how to derive the proof, and a single-use nonce. */
+private data class MaltrailLoginParameters(val salt: ByteArray, val iterations: Int, val nonce: String)
+
+private const val MAX_LOGIN_ITERATIONS = 10_000_000
+
 @Singleton
 class MaltrailRepository @Inject constructor(
     private val api: MaltrailApi,
@@ -259,12 +269,17 @@ class MaltrailRepository @Inject constructor(
         password: String,
         allowSelfSigned: Boolean
     ): String = withContext(Dispatchers.IO) {
-        val nonce = createNonce()
-        val payload = FormBody.Builder()
-            .add("username", username)
-            .add("nonce", nonce)
-            .add("hash", createLoginHash(password, nonce))
-            .build()
+        val parameters = fetchLoginParameters(baseUrl, username, allowSelfSigned)
+        val form = FormBody.Builder().add("username", username)
+        if (parameters != null) {
+            form.add("nonce", parameters.nonce)
+                .add("proof", createLoginProof(username, password, parameters))
+        } else {
+            // Maltrail before 3.7 has no parameters step and takes a nonce from the client.
+            val nonce = createNonce()
+            form.add("nonce", nonce).add("hash", createLoginHash(password, nonce))
+        }
+        val payload = form.build()
 
         val request = Request.Builder()
             .url("$baseUrl/login")
@@ -283,6 +298,66 @@ class MaltrailRepository @Inject constructor(
                     else -> throw IllegalStateException("Maltrail returned HTTP ${response.code}.")
                 }
             }
+    }
+
+    /** Null when the server has no parameters step, which means it predates Maltrail 3.7. */
+    private fun fetchLoginParameters(
+        baseUrl: String,
+        username: String,
+        allowSelfSigned: Boolean
+    ): MaltrailLoginParameters? {
+        val url = "$baseUrl/login/params".toHttpUrl().newBuilder()
+            .addQueryParameter("username", username)
+            .build()
+        val request = Request.Builder().url(url).get().addHeader("Accept", "application/json").build()
+
+        return tlsClientSelector.forAllowSelfSigned(allowSelfSigned, request.url.toString())
+            .newCall(request)
+            .execute()
+            .use { response ->
+                // An older Maltrail answers 401 or 404 here. Any other failure is a real one.
+                if (response.code == 401 || response.code == 404) return@use null
+                check(response.isSuccessful) { "Maltrail returned HTTP ${response.code}." }
+                val body = response.body?.string() ?: return@use null
+                val json = runCatching { Json.parseToJsonElement(body) as? JsonObject }.getOrNull()
+                    ?: return@use null
+                if ("salt" !in json) return@use null
+                parseLoginParameters(json)
+            }
+    }
+
+    private fun parseLoginParameters(json: JsonObject): MaltrailLoginParameters {
+        val salt = runCatching {
+            json.stringOrNull("salt").orEmpty().chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+        }.getOrNull()
+        val iterations = json.stringOrNull("iterations")?.toIntOrNull()
+        val nonce = json.stringOrNull("nonce")
+        check(salt != null && salt.isNotEmpty() && iterations in 1..MAX_LOGIN_ITERATIONS && nonce != null) {
+            "Maltrail returned invalid login parameters."
+        }
+        return MaltrailLoginParameters(salt, iterations!!, nonce)
+    }
+
+    /** The proof of Maltrail's core/password.py: SCRAM's ClientKey XOR ClientSignature. */
+    private fun createLoginProof(
+        username: String,
+        password: String,
+        parameters: MaltrailLoginParameters
+    ): String {
+        val spec = PBEKeySpec(sha256(password).toCharArray(), parameters.salt, parameters.iterations, 256)
+        val salted = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
+        val clientKey = hmacSha256(salted, "Client Key")
+        val storedKey = MessageDigest.getInstance("SHA-256").digest(clientKey)
+        val signature = hmacSha256(storedKey, "$username:${parameters.nonce}")
+        return clientKey.indices.joinToString("") { index ->
+            "%02x".format((clientKey[index].toInt() xor signature[index].toInt()) and 0xff)
+        }
+    }
+
+    private fun hmacSha256(key: ByteArray, message: String): ByteArray {
+        val mac = Mac.getInstance("HmacSHA256")
+        mac.init(SecretKeySpec(key, "HmacSHA256"))
+        return mac.doFinal(message.toByteArray(Charsets.UTF_8))
     }
 
     private fun parseCounts(element: JsonElement): List<MaltrailCountPoint> {

@@ -54,6 +54,7 @@ object BackupServiceTypeMapper {
             ServiceType.DOCKHAND -> "dockhand"
             ServiceType.DOCKMON -> "dockmon"
             ServiceType.KOMODO -> "komodo"
+            ServiceType.ARCANE -> "arcane"
             ServiceType.MALTRAIL -> "maltrail"
             ServiceType.UPTIME_KUMA -> "uptime_kuma"
             ServiceType.UNIFI_NETWORK -> "unifi_network"
@@ -96,6 +97,7 @@ object BackupServiceTypeMapper {
             "dockhand" -> ServiceType.DOCKHAND
             "dockmon" -> ServiceType.DOCKMON
             "komodo" -> ServiceType.KOMODO
+            "arcane" -> ServiceType.ARCANE
             "maltrail" -> ServiceType.MALTRAIL
             "uptime_kuma", "uptime-kuma", "uptimekuma" -> ServiceType.UPTIME_KUMA
             "unifi_network", "unifi-network", "unifinetwork", "unifi", "ubiquiti", "ubiquiti_network" -> ServiceType.UNIFI_NETWORK
