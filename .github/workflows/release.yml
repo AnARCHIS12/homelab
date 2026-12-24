@@ -23,7 +23,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: release-${ github.ref }
+  group: release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -50,8 +50,8 @@ jobs:
       - name: Determine release tag and version
         id: vars
         env:
-          INPUT_TAG: ${ inputs.tag_name }
-          EVENT_REF: ${ github.ref }
+          INPUT_TAG: ${{ inputs.tag_name }}
+          EVENT_REF: ${{ github.ref }}
         run: |
           set -euo pipefail
           VERSION_NAME="$(sed -nE 's/^[[:space:]]*versionName[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' HomelabAndroid/app/build.gradle.kts | head -n1)"
@@ -104,10 +104,10 @@ jobs:
       - name: Generate release notes
         id: notes
         env:
-          RELEASE_TAG: ${ steps.vars.outputs.tag }
-          VERSION_CODE: ${ steps.vars.outputs.version_code }
-          CUSTOM_RELEASE_NOTES: ${ inputs.release_notes }
-          REPOSITORY: ${ github.repository }
+          RELEASE_TAG: ${{ steps.vars.outputs.tag }}
+          VERSION_CODE: ${{ steps.vars.outputs.version_code }}
+          CUSTOM_RELEASE_NOTES: ${{ inputs.release_notes }}
+          REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
           CHANGELOG_FILE="fastlane/metadata/android/en-US/changelogs/$(printf '%s' "$VERSION_CODE").txt"
@@ -179,8 +179,8 @@ jobs:
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${ steps.vars.outputs.tag }
-          name: ${ inputs.release_title || steps.vars.outputs.tag }
+          tag_name: ${{ steps.vars.outputs.tag }}
+          name: ${{ inputs.release_title || steps.vars.outputs.tag }}
           body_path: release_notes.md
           files: |
             release-artifacts/Homelab.apk
@@ -190,9 +190,9 @@ jobs:
 
       - name: Update app-version.json metadata
         env:
-          RELEASE_TAG: ${ steps.vars.outputs.tag }
-          RELEASE_VERSION: ${ steps.vars.outputs.version }
-          REPOSITORY: ${ github.repository }
+          RELEASE_TAG: ${{ steps.vars.outputs.tag }}
+          RELEASE_VERSION: ${{ steps.vars.outputs.version }}
+          REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
           APK_URL="https://github.com/$REPOSITORY/releases/download/$RELEASE_TAG/Homelab.apk"
