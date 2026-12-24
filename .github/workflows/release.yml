@@ -93,8 +93,13 @@ jobs:
           STORE_PASSWORD: ${{ secrets.HOMELAB_SIGNING_STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.HOMELAB_SIGNING_KEY_PASSWORD }}
           KEY_ALIAS: ${{ secrets.HOMELAB_SIGNING_KEY_ALIAS }}
+          EVENT_REF: ${{ github.ref }}
         run: |
           set -euo pipefail
+          if [[ "$EVENT_REF" != "refs/heads/main" && "$EVENT_REF" != refs/tags/v* ]]; then
+            echo "::error::Releases are only signed from main or a v* tag (ref: $EVENT_REF)."
+            exit 1
+          fi
           if [[ -z "$KEYSTORE_BASE64" || -z "$STORE_PASSWORD" || -z "$KEY_PASSWORD" || -z "$KEY_ALIAS" ]]; then
             echo "::error::Release signing secrets are missing. Refusing to publish an APK signed with a debug key."
             exit 1
@@ -102,16 +107,19 @@ jobs:
           KEYSTORE_PATH="$RUNNER_TEMP/homelab-release.jks"
           printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_PATH"
           chmod 600 "$KEYSTORE_PATH"
-          {
-            echo "HOMELAB_SIGNING_KEYSTORE_PATH=$KEYSTORE_PATH"
-            echo "HOMELAB_SIGNING_STORE_PASSWORD=$STORE_PASSWORD"
-            echo "HOMELAB_SIGNING_KEY_PASSWORD=$KEY_PASSWORD"
-            echo "HOMELAB_SIGNING_KEY_ALIAS=$KEY_ALIAS"
-          } >> "$GITHUB_ENV"
+          echo "HOMELAB_SIGNING_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
 
       - name: Build release APK
         working-directory: HomelabAndroid
+        env:
+          HOMELAB_SIGNING_STORE_PASSWORD: ${{ secrets.HOMELAB_SIGNING_STORE_PASSWORD }}
+          HOMELAB_SIGNING_KEY_PASSWORD: ${{ secrets.HOMELAB_SIGNING_KEY_PASSWORD }}
+          HOMELAB_SIGNING_KEY_ALIAS: ${{ secrets.HOMELAB_SIGNING_KEY_ALIAS }}
         run: ./gradlew :app:assembleRelease --console=plain -PenableUpdateCheck=true
+
+      - name: Remove signing key from the runner
+        if: always()
+        run: rm -f "$RUNNER_TEMP/homelab-release.jks"
 
       - name: Verify APK signature
         env:
