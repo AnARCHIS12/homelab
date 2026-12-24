@@ -87,9 +87,52 @@ jobs:
         working-directory: HomelabAndroid
         run: ./gradlew :app:testDebugUnitTest --console=plain
 
+      - name: Restore release signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.HOMELAB_SIGNING_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.HOMELAB_SIGNING_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.HOMELAB_SIGNING_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.HOMELAB_SIGNING_KEY_ALIAS }}
+          EVENT_REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_REF" != "refs/heads/main" && "$EVENT_REF" != refs/tags/v* ]]; then
+            echo "::error::Releases are only signed from main or a v* tag (ref: $EVENT_REF)."
+            exit 1
+          fi
+          if [[ -z "$KEYSTORE_BASE64" || -z "$STORE_PASSWORD" || -z "$KEY_PASSWORD" || -z "$KEY_ALIAS" ]]; then
+            echo "::error::Release signing secrets are missing. Refusing to publish an APK signed with a debug key."
+            exit 1
+          fi
+          KEYSTORE_PATH="$RUNNER_TEMP/homelab-release.jks"
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_PATH"
+          chmod 600 "$KEYSTORE_PATH"
+          echo "HOMELAB_SIGNING_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+
       - name: Build release APK
         working-directory: HomelabAndroid
+        env:
+          HOMELAB_SIGNING_STORE_PASSWORD: ${{ secrets.HOMELAB_SIGNING_STORE_PASSWORD }}
+          HOMELAB_SIGNING_KEY_PASSWORD: ${{ secrets.HOMELAB_SIGNING_KEY_PASSWORD }}
+          HOMELAB_SIGNING_KEY_ALIAS: ${{ secrets.HOMELAB_SIGNING_KEY_ALIAS }}
         run: ./gradlew :app:assembleRelease --console=plain -PenableUpdateCheck=true
+
+      - name: Remove signing key from the runner
+        if: always()
+        run: rm -f "$RUNNER_TEMP/homelab-release.jks"
+
+      - name: Verify APK signature
+        env:
+          EXPECTED_CERT_SHA256: 99cc660ef5698d147c84bc03ec6b582bbf153ebad480aaebb1787cf0a8cd1c4f
+        run: |
+          set -euo pipefail
+          APKSIGNER="$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n1)"
+          ACTUAL="$("$APKSIGNER" verify --print-certs HomelabAndroid/app/build/outputs/apk/release/app-release.apk | sed -nE 's/.*certificate SHA-256 digest: ([0-9a-f]+).*/\1/p' | head -n1)"
+          echo "APK certificate SHA-256: $ACTUAL"
+          if [[ "$ACTUAL" != "$(printf '%s' "$EXPECTED_CERT_SHA256")" ]]; then
+            echo "::error::APK is not signed with the expected release key."
+            exit 1
+          fi
 
       - name: Prepare release artifacts
         run: |
