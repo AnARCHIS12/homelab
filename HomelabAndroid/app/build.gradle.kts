@@ -31,10 +31,26 @@ android {
         }
     }
 
+    // Persistent release key, supplied by CI through environment variables.
+    // Without it (local and F-Droid builds) the debug key is used; the release
+    // workflow refuses to publish in that case.
+    val releaseKeystore = System.getenv("HOMELAB_SIGNING_KEYSTORE_PATH")
+    val hasReleaseKey = !releaseKeystore.isNullOrBlank() && file(releaseKeystore).exists()
+    signingConfigs {
+        if (hasReleaseKey) {
+            create("homelabRelease") {
+                storeFile = file(releaseKeystore!!)
+                storePassword = System.getenv("HOMELAB_SIGNING_STORE_PASSWORD")
+                keyAlias = System.getenv("HOMELAB_SIGNING_KEY_ALIAS")
+                keyPassword = System.getenv("HOMELAB_SIGNING_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (hasReleaseKey) "homelabRelease" else "debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

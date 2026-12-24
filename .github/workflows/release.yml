@@ -7,15 +7,15 @@ on:
   workflow_dispatch:
     inputs:
       tag_name:
-        description: 'Release Tag (e.g. v1.6.2). Leave empty to use versionName from build.gradle.kts'
+        description: 'Release tag (for example v1.6.2). Leave empty to use versionName from build.gradle.kts.'
         required: false
         default: ''
       release_title:
-        description: 'Release Title'
+        description: 'Release title'
         required: false
         default: ''
       release_notes:
-        description: 'Release Notes (Markdown)'
+        description: 'Optional custom release notes in Markdown. When empty, notes are generated from Fastlane and Git.'
         required: false
         default: ''
 
@@ -47,81 +47,175 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Determine Release Tag & Version
+      - name: Determine release tag and version
         id: vars
+        env:
+          INPUT_TAG: ${{ inputs.tag_name }}
+          EVENT_REF: ${{ github.ref }}
         run: |
-          VERSION_NAME=$(grep 'versionName = ' HomelabAndroid/app/build.gradle.kts | head -1 | cut -d'"' -f2)
-          VERSION_CODE=$(grep 'versionCode = ' HomelabAndroid/app/build.gradle.kts | head -1 | awk '{print $3}')
+          set -euo pipefail
+          VERSION_NAME="$(sed -nE 's/^[[:space:]]*versionName[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' HomelabAndroid/app/build.gradle.kts | head -n1)"
+          VERSION_CODE="$(sed -nE 's/^[[:space:]]*versionCode[[:space:]]*=[[:space:]]*([0-9]+).*/\1/p' HomelabAndroid/app/build.gradle.kts | head -n1)"
 
-          if [ -n "${{ github.event.inputs.tag_name }}" ]; then
-            TAG="${{ github.event.inputs.tag_name }}"
-          elif [[ "${{ github.ref }}" == refs/tags/v* ]]; then
-            TAG="${GITHUB_REF#refs/tags/}"
+          if [[ -n "$INPUT_TAG" ]]; then
+            TAG="$INPUT_TAG"
+          elif [[ "$EVENT_REF" == refs/tags/v* ]]; then
+            TAG="$(printf '%s' "$EVENT_REF" | sed 's#^refs/tags/##')"
           else
-            TAG="v${VERSION_NAME}"
+            TAG="v$(printf '%s' "$VERSION_NAME")"
           fi
 
-          VERSION="${TAG#v}"
-          echo "tag=$TAG" >> $GITHUB_OUTPUT
-          echo "version=$VERSION" >> $GITHUB_OUTPUT
-          echo "version_code=$VERSION_CODE" >> $GITHUB_OUTPUT
-          echo "Target Tag: $TAG, Version: $VERSION"
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Invalid release tag: $TAG"
+            exit 1
+          fi
+          if [[ -z "$VERSION_NAME" || ! "$VERSION_CODE" =~ ^[0-9]+$ ]]; then
+            echo "::error::Could not determine versionName/versionCode from build.gradle.kts"
+            exit 1
+          fi
 
-      - name: Run Android Unit & Security Tests
+          VERSION="$(printf '%s' "$TAG" | sed 's/^v//')"
+          {
+            echo "tag=$TAG"
+            echo "version=$VERSION"
+            echo "version_code=$VERSION_CODE"
+          } >> "$GITHUB_OUTPUT"
+          echo "Target tag: $TAG"
+          echo "App version: $VERSION (versionCode $VERSION_CODE)"
+
+      - name: Run Android unit tests
         working-directory: HomelabAndroid
         run: ./gradlew :app:testDebugUnitTest --console=plain
 
-      - name: Build Signed Release APK
+      - name: Restore release signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.HOMELAB_SIGNING_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.HOMELAB_SIGNING_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.HOMELAB_SIGNING_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.HOMELAB_SIGNING_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$KEYSTORE_BASE64" || -z "$STORE_PASSWORD" || -z "$KEY_PASSWORD" || -z "$KEY_ALIAS" ]]; then
+            echo "::error::Release signing secrets are missing. Refusing to publish an APK signed with a debug key."
+            exit 1
+          fi
+          KEYSTORE_PATH="$RUNNER_TEMP/homelab-release.jks"
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_PATH"
+          chmod 600 "$KEYSTORE_PATH"
+          {
+            echo "HOMELAB_SIGNING_KEYSTORE_PATH=$KEYSTORE_PATH"
+            echo "HOMELAB_SIGNING_STORE_PASSWORD=$STORE_PASSWORD"
+            echo "HOMELAB_SIGNING_KEY_PASSWORD=$KEY_PASSWORD"
+            echo "HOMELAB_SIGNING_KEY_ALIAS=$KEY_ALIAS"
+          } >> "$GITHUB_ENV"
+
+      - name: Build release APK
         working-directory: HomelabAndroid
         run: ./gradlew :app:assembleRelease --console=plain -PenableUpdateCheck=true
 
-      - name: Prepare Release Artifacts
+      - name: Verify APK signature
+        env:
+          EXPECTED_CERT_SHA256: 99cc660ef5698d147c84bc03ec6b582bbf153ebad480aaebb1787cf0a8cd1c4f
         run: |
+          set -euo pipefail
+          APKSIGNER="$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n1)"
+          ACTUAL="$("$APKSIGNER" verify --print-certs HomelabAndroid/app/build/outputs/apk/release/app-release.apk | sed -nE 's/.*certificate SHA-256 digest: ([0-9a-f]+).*/\1/p' | head -n1)"
+          echo "APK certificate SHA-256: $ACTUAL"
+          if [[ "$ACTUAL" != "$(printf '%s' "$EXPECTED_CERT_SHA256")" ]]; then
+            echo "::error::APK is not signed with the expected release key."
+            exit 1
+          fi
+
+      - name: Prepare release artifacts
+        run: |
+          set -euo pipefail
           mkdir -p release-artifacts
           cp HomelabAndroid/app/build/outputs/apk/release/app-release.apk release-artifacts/Homelab.apk
           cd release-artifacts
           sha256sum Homelab.apk > Homelab.apk.sha256
-          echo "SHA256: $(cat Homelab.apk.sha256)"
+          echo "SHA256: $(awk '{print $1}' Homelab.apk.sha256)"
           ls -lh Homelab.apk
 
-      - name: Generate Release Notes
+      - name: Generate release notes
         id: notes
+        env:
+          RELEASE_TAG: ${{ steps.vars.outputs.tag }}
+          VERSION_CODE: ${{ steps.vars.outputs.version_code }}
+          CUSTOM_RELEASE_NOTES: ${{ inputs.release_notes }}
+          REPOSITORY: ${{ github.repository }}
         run: |
-          TAG="${{ steps.vars.outputs.tag }}"
-          VERSION="${{ steps.vars.outputs.version }}"
-          
-          if [ -n "${{ github.event.inputs.release_notes }}" ]; then
-            echo '${{ github.event.inputs.release_notes }}' > release_notes.md
-          else
-            cat <<EOF > release_notes.md
-          # Homelab $TAG
-
-          Homelab is a 100% free, privacy-first, and native Android dashboard for monitoring and managing your self-hosted homelab.
-
-          ## Highlights
-          - Native Jetpack Compose & Material 3 UI
-          - Support for 34+ self-hosted services
-          - Hardware-backed Android KeyStore AES-256-GCM encryption
-          - PBKDF2 PIN hashing and Biometric Unlock
-          - Screen capture protection (\`FLAG_SECURE\`)
-          - Direct peer-to-peer / LAN communication (Zero cloud, zero telemetry)
-          - 100% Free Forever (No donations, no ads, no subscriptions)
-
-          ## Direct Download
-          - **[Download Homelab.apk](https://github.com/${{ github.repository }}/releases/download/${TAG}/Homelab.apk)**
-
-          ### Verification
-          \`\`\`
-          SHA256: $(cat release-artifacts/Homelab.apk.sha256 | awk '{print $1}')
-          \`\`\`
-          EOF
+          set -euo pipefail
+          CHANGELOG_FILE="fastlane/metadata/android/en-US/changelogs/$(printf '%s' "$VERSION_CODE").txt"
+          CHANGELOG=""
+          if [[ -f "$CHANGELOG_FILE" ]]; then
+            CHANGELOG="$(cat "$CHANGELOG_FILE")"
           fi
 
-      - name: Publish GitHub Release
+          if git rev-parse --verify --quiet "refs/tags/$(printf '%s' "$RELEASE_TAG")" >/dev/null; then
+            RELEASE_COMMIT="$(git rev-parse "refs/tags/$(printf '%s' "$RELEASE_TAG")^{commit}")"
+          else
+            RELEASE_COMMIT="$(git rev-parse HEAD)"
+          fi
+
+          if git describe --tags --exact-match "$RELEASE_COMMIT" >/dev/null 2>&1; then
+            PARENT_COMMIT="$(git rev-parse "$RELEASE_COMMIT^")"
+            PREV_TAG="$(git describe --tags --abbrev=0 --match 'v[0-9]*' "$PARENT_COMMIT" 2>/dev/null || true)"
+          else
+            PREV_TAG="$(git describe --tags --abbrev=0 --match 'v[0-9]*' "$RELEASE_COMMIT" 2>/dev/null || true)"
+          fi
+
+          if [[ -n "$PREV_TAG" ]]; then
+            COMMIT_RANGE="$(printf '%s..%s' "$PREV_TAG" "$RELEASE_COMMIT")"
+            COMMIT_LIST="$(git log --no-merges --format='- %s ([%h](https://github.com/'"$REPOSITORY"'/commit/%H))' "$COMMIT_RANGE" | grep -vE '^- chore\(release\):|^- chore: update app-version' || true)"
+          else
+            COMMIT_LIST="$(git log --no-merges --format='- %s ([%h](https://github.com/'"$REPOSITORY"'/commit/%H))' "$RELEASE_COMMIT" | grep -vE '^- chore\(release\):|^- chore: update app-version' || true)"
+          fi
+
+          if [[ -n "$CUSTOM_RELEASE_NOTES" ]]; then
+            printf '%s\n' "$CUSTOM_RELEASE_NOTES" > release_notes.md
+          else
+            if [[ -z "$CHANGELOG" && -z "$COMMIT_LIST" ]]; then
+              echo "::error::No release notes found. Add the Fastlane changelog or provide custom release notes."
+              exit 1
+            fi
+            {
+              echo "# Homelab $RELEASE_TAG"
+              echo
+              if [[ -n "$CHANGELOG" ]]; then
+                echo "## What's changed"
+                printf '%s\n' "$CHANGELOG"
+                echo
+              fi
+              if [[ -n "$COMMIT_LIST" ]]; then
+                echo "## Commits"
+                printf '%s\n' "$COMMIT_LIST"
+                echo
+              fi
+            } > release_notes.md
+          fi
+
+          {
+            echo
+            echo "## Downloads"
+            echo "- [Download Homelab.apk](https://github.com/$REPOSITORY/releases/download/$RELEASE_TAG/Homelab.apk)"
+            echo "- [SHA256 checksum](https://github.com/$REPOSITORY/releases/download/$RELEASE_TAG/Homelab.apk.sha256)"
+            echo
+            echo "### SHA256"
+            echo "SHA256: $(awk '{print $1}' release-artifacts/Homelab.apk.sha256)"
+          } >> release_notes.md
+
+          if [[ ! -s release_notes.md ]]; then
+            echo "::error::Generated release notes are empty."
+            exit 1
+          fi
+          echo "Release notes generated:"
+          cat release_notes.md
+
+      - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.vars.outputs.tag }}
-          name: ${{ github.event.inputs.release_title || steps.vars.outputs.tag }}
+          name: ${{ inputs.release_title || steps.vars.outputs.tag }}
           body_path: release_notes.md
           files: |
             release-artifacts/Homelab.apk
@@ -130,22 +224,23 @@ jobs:
           prerelease: false
 
       - name: Update app-version.json metadata
+        env:
+          RELEASE_TAG: ${{ steps.vars.outputs.tag }}
+          RELEASE_VERSION: ${{ steps.vars.outputs.version }}
+          REPOSITORY: ${{ github.repository }}
         run: |
-          TAG="${{ steps.vars.outputs.tag }}"
-          VERSION="${{ steps.vars.outputs.version }}"
-          APK_URL="https://github.com/${{ github.repository }}/releases/download/${TAG}/Homelab.apk"
-          
-          if [ -f "app-version.json" ]; then
-            jq --arg ver "$VERSION" \
-               --arg url "$APK_URL" \
-               '.latest = $ver | .android_url = $url' \
-               app-version.json > app_ver_tmp.json && mv app_ver_tmp.json app-version.json
-            
+          set -euo pipefail
+          APK_URL="https://github.com/$REPOSITORY/releases/download/$RELEASE_TAG/Homelab.apk"
+          if [[ -f "app-version.json" ]]; then
+            jq --arg ver "$RELEASE_VERSION" --arg url "$APK_URL" '.latest = $ver | .android_url = $url' app-version.json > app_ver_tmp.json
+            mv app_ver_tmp.json app-version.json
             git config user.name "github-actions[bot]"
             git config user.email "github-actions[bot]@users.noreply.github.com"
             git add app-version.json
-            git diff --cached --quiet && echo "No changes to app-version.json" || {
-              git commit -m "chore(release): update app-version.json to $TAG [skip ci]"
-              git push origin HEAD:main || true
-            }
+            if ! git diff --cached --quiet; then
+              git commit -m "chore(release): update app-version.json to $RELEASE_TAG [skip ci]"
+              git push origin HEAD:main
+            else
+              echo "No changes to app-version.json"
+            fi
           fi
