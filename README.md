@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="media-docs/app-icon.png" width="128" height="128" alt="Homelab Logo" />
+  <img src="media-docs/app-icon-android.png" width="128" height="128" alt="Homelab Logo" />
 </p>
 
 # Homelab
