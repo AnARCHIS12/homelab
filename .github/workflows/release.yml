@@ -193,7 +193,10 @@ jobs:
                 if [[ "$ENTRY" == login:* ]]; then
                   CONTRIBUTOR_LIST+="- [@${ENTRY#login:}](https://github.com/${ENTRY#login:})"$'\n'
                 else
-                  CONTRIBUTOR_LIST+="- ${ENTRY#name:}"$'\n'
+                  # A commit author name is free text: keep plain characters only so it
+                  # cannot form a link, a mention or any other Markdown.
+                  SAFE_NAME="$(printf '%s' "${ENTRY#name:}" | sed -E "s/[^[:alnum:] '-]//g; s/^ +//; s/ +$//" | cut -c1-40)"
+                  [[ -n "$SAFE_NAME" ]] && CONTRIBUTOR_LIST+="- ${SAFE_NAME}"$'\n'
                 fi
               done <<< "$CONTRIBUTORS"
             else
