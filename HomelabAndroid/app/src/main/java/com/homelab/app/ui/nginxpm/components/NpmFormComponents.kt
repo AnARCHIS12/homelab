@@ -172,8 +172,8 @@ fun AccessListDropdown(
     modifier: Modifier = Modifier
 ) {
     var expanded by remember { mutableStateOf(false) }
-    val display = if (selectedId == 0) stringResource(R.string.npm_access_list_none)
-    else accessLists.find { it.id == selectedId }?.name ?: stringResource(R.string.npm_access_list_none)
+    val display = if (selectedId == 0) stringResource(R.string.npm_access_list_public)
+    else accessLists.find { it.id == selectedId }?.name ?: stringResource(R.string.npm_access_list_public)
 
     ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }, modifier = modifier) {
         OutlinedTextField(
@@ -187,7 +187,7 @@ fun AccessListDropdown(
         )
         ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             DropdownMenuItem(
-                text = { Text(stringResource(R.string.npm_access_list_none)) },
+                text = { Text(stringResource(R.string.npm_access_list_public)) },
                 onClick = { onSelected(0); expanded = false }
             )
             for (al in accessLists) {

@@ -743,6 +743,7 @@
     <string name="npm_provider">Provider</string>
     <string name="npm_access_list">Liste accesso</string>
     <string name="npm_access_list_none">Nessuna lista accesso</string>
+    <string name="npm_access_list_public">Pubblico</string>
     <string name="npm_add_access_list">Aggiungi Lista Accesso</string>
     <string name="npm_edit_access_list">Modifica Lista Accesso</string>
     <string name="npm_add_user">Aggiungi Utente</string>

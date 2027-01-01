@@ -674,6 +674,7 @@
     <string name="npm_provider">Proveedor</string>
     <string name="npm_access_list">Lista de acceso</string>
     <string name="npm_access_list_none">Sin lista de acceso</string>
+    <string name="npm_access_list_public">Público</string>
     <string name="login_npm_2fa_warning">La autenticación de dos factores de Nginx Proxy Manager no es compatible desde la app. Si el 2FA está activado en tu cuenta, el inicio de sesión desde la app puede fallar.</string>
     <string name="npm_save_success">Guardado correctamente</string>
     <string name="npm_delete_success">Eliminado correctamente</string>
