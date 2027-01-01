@@ -287,3 +287,5 @@ For questions, feature requests, or bug reports, please open an issue on GitHub.
 This project is licensed under the **Apache License 2.0**.
 
 See [LICENSE](LICENSE) for the full text.
+
+<sub>Homelab here is an independent continuation of the original project by JohnnWi, see [NOTICE](NOTICE). It is not affiliated with the relaunched upstream project, which is a separate application with its own package identifier.</sub>
