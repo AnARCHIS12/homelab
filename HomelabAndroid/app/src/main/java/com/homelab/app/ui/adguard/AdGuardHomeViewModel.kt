@@ -24,8 +24,10 @@ import com.homelab.app.util.UiState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -121,11 +123,11 @@ class AdGuardHomeViewModel @Inject constructor(
             }
             _uiState.value = UiState.Loading
             try {
-                val statusDeferred = async { repository.getStatus(instanceId) }
-                val statsDeferred = async { repository.getStats(instanceId) }
-
-                val status = statusDeferred.await()
-                val stats = statsDeferred.await()
+                val (status, stats) = coroutineScope {
+                    val statusDeferred = async { repository.getStatus(instanceId) }
+                    val statsDeferred = async { repository.getStats(instanceId) }
+                    statusDeferred.await() to statsDeferred.await()
+                }
 
                 _status.value = status
                 _stats.value = stats
@@ -136,6 +138,8 @@ class AdGuardHomeViewModel @Inject constructor(
 
                 lastDashboardFetchAt = now
                 _uiState.value = UiState.Success(Unit)
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: Exception) {
                 val message = ErrorHandler.getMessage(context, error)
                 _uiState.value = UiState.Error(message, retryAction = { fetchDashboard() })
@@ -270,10 +274,15 @@ class AdGuardHomeViewModel @Inject constructor(
                 _rewritesState.value = UiState.Loading
             }
             try {
-                val settingsDeferred = async { repository.getRewriteSettings(instanceId) }
-                val rewrites = repository.getRewrites(instanceId)
-                _rewriteSettings.value = settingsDeferred.await()
+                val (settings, rewrites) = coroutineScope {
+                    val settingsDeferred = async { repository.getRewriteSettings(instanceId) }
+                    val rewritesDeferred = async { repository.getRewrites(instanceId) }
+                    settingsDeferred.await() to rewritesDeferred.await()
+                }
+                _rewriteSettings.value = settings
                 _rewritesState.value = UiState.Success(rewrites)
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: Exception) {
                 val message = ErrorHandler.getMessage(context, error)
                 _rewritesState.value = UiState.Error(message, retryAction = { fetchRewrites() })
