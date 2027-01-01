@@ -151,6 +151,8 @@ jobs:
           VERSION_CODE: ${{ steps.vars.outputs.version_code }}
           CUSTOM_RELEASE_NOTES: ${{ inputs.release_notes }}
           REPOSITORY: ${{ github.repository }}
+          REPOSITORY_OWNER: ${{ github.repository_owner }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           CHANGELOG_FILE="fastlane/metadata/android/en-US/changelogs/$(printf '%s' "$VERSION_CODE").txt"
@@ -179,6 +181,26 @@ jobs:
             COMMIT_LIST="$(git log --no-merges --format='- %s ([%h](https://github.com/'"$REPOSITORY"'/commit/%H))' "$RELEASE_COMMIT" | grep -vE '^- chore\(release\):|^- chore: update app-version' || true)"
           fi
 
+          # Contributors other than the maintainer and bots: the GitHub account when
+          # the commit is linked to one, otherwise the commit author name.
+          CONTRIBUTOR_LIST=""
+          if [[ -n "$PREV_TAG" ]]; then
+            if CONTRIBUTORS="$(gh api "repos/$REPOSITORY/compare/$PREV_TAG...$RELEASE_COMMIT" --paginate \
+              --jq '.commits[] | select(((.author.login // .commit.author.name) != "'"$REPOSITORY_OWNER"'") and ((.author.login // .commit.author.name) | test("\\[bot\\]$") | not)) | if .author.login then "login:" + .author.login else "name:" + .commit.author.name end' \
+              | sort -u)"; then
+              while IFS= read -r ENTRY; do
+                [[ -z "$ENTRY" ]] && continue
+                if [[ "$ENTRY" == login:* ]]; then
+                  CONTRIBUTOR_LIST+="- [@${ENTRY#login:}](https://github.com/${ENTRY#login:})"$'\n'
+                else
+                  CONTRIBUTOR_LIST+="- ${ENTRY#name:}"$'\n'
+                fi
+              done <<< "$CONTRIBUTORS"
+            else
+              echo "::warning::Could not list contributors; the release notes are published without them."
+            fi
+          fi
+
           if [[ -n "$CUSTOM_RELEASE_NOTES" ]]; then
             printf '%s\n' "$CUSTOM_RELEASE_NOTES" > release_notes.md
           else
@@ -192,6 +214,12 @@ jobs:
               if [[ -n "$CHANGELOG" ]]; then
                 echo "## What's changed"
                 printf '%s\n' "$CHANGELOG"
+                echo
+              fi
+              if [[ -n "$CONTRIBUTOR_LIST" ]]; then
+                echo "## Contributors"
+                echo "Thanks to everyone who contributed to this release."
+                printf '%s' "$CONTRIBUTOR_LIST"
                 echo
               fi
               if [[ -n "$COMMIT_LIST" ]]; then
