@@ -1,0 +1,1 @@
+Corrige un plantage d'AdGuard Home quand le serveur est injoignable, et clarifie le libellé de la liste d'accès par défaut dans Nginx Proxy Manager.

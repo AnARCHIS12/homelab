@@ -1,0 +1,1 @@
+Fixes a crash in AdGuard Home when the server cannot be reached, and clearer wording for the default access list in Nginx Proxy Manager.

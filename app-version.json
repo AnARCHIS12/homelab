@@ -1,5 +1,5 @@
 {
-  "latest": "1.6.8",
-  "android_url": "https://github.com/AnARCHIS12/homelab/releases/download/v1.6.8/Homelab.apk",
-  "changelog": "Version 1.6.8:\n- Corrections pour DockMon et qBittorrent.\n- Messages plus clairs et plantage corrigé après restauration."
+  "latest": "1.6.10",
+  "android_url": "https://github.com/AnARCHIS12/homelab/releases/download/v1.6.10/Homelab.apk",
+  "changelog": "Version 1.6.10:\n- Plantage corrigé dans AdGuard Home quand le serveur est injoignable.\n- Libellé plus clair dans Nginx Proxy Manager."
 }
