@@ -1,0 +1,23 @@
+// Persistent release key, supplied by CI through environment variables.
+// Without it (local and F-Droid builds) this script changes nothing and the
+// build keeps its default behaviour; the release workflow refuses to publish
+// an APK that is not signed with this key.
+def releaseKeystore = System.getenv("HOMELAB_SIGNING_KEYSTORE_PATH")
+
+if (releaseKeystore && file(releaseKeystore).exists()) {
+    android {
+        signingConfigs {
+            homelabRelease {
+                storeFile file(releaseKeystore)
+                storePassword System.getenv("HOMELAB_SIGNING_STORE_PASSWORD")
+                keyAlias System.getenv("HOMELAB_SIGNING_KEY_ALIAS")
+                keyPassword System.getenv("HOMELAB_SIGNING_KEY_PASSWORD")
+            }
+        }
+        buildTypes {
+            release {
+                signingConfig signingConfigs.homelabRelease
+            }
+        }
+    }
+}
